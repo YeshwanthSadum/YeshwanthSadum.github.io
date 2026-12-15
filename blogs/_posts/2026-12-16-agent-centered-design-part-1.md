@@ -2,7 +2,7 @@
 layout: post
 title: "Agent-Centered Design, Part 1: If an agent can't reach it, it will be forgotten"
 subtitle: "Products need to be designed for the agents working on people's behalf. Part 1 introduces the Agent Readiness Score."
-date: 2026-12-16
+date: 2026-12-16 05:00:00 +0530
 tags: [agents, design, MCP, product]
 link: /blogs/html_posts/agent_centered_design_part1.html
 ---
