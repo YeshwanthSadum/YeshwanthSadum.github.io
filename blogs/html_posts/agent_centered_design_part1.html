@@ -3,488 +3,764 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agent-Centered Design, Part 1: If an agent can't reach it, it will be forgotten</title>
+<title>Agent-Centered Design, Part 1</title>
 <meta name="description" content="Agent-centered design builds products with AI agents as first-class users. Part 1 introduces the Agent Readiness Score: connection, information quality, control and recovery.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root{
-    --ink:#15171F; --paper:#F8F5EE; --paper-2:#FFFFFF;
-    --amber:#E2982B; --amber-deep:#B9760F; --teal:#1F8A7E; --teal-soft:#E2F0ED;
-    --slate:#5A6072; --line:#E5DECC; --line-strong:#CFC6AE; --green:#3E8E5A; --red:#B0492F;
-    --maxw:760px;
+    --page:#F3F5F7; --panel:#FFFFFF; --ink:#0F1724; --graphite:#5B6472; --rule:#D5DBE2;
+    --agent:#2A44E8; --agent-2:#8C9BF4; --agent-3:#BCC5F8; --agent-4:#E1E5FB; --agent-wash:#EEF0FD;
+    --loss:#D2362B;
+    --col:680px; --wide:960px;
+    --sans:"Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
   }
   *{box-sizing:border-box;}
   html{scroll-behavior:smooth;}
-  body{
-    margin:0; background:var(--paper); color:var(--ink);
-    font-family:"Source Serif 4", Georgia, serif;
-    font-size:19px; line-height:1.62; -webkit-font-smoothing:antialiased;
-  }
-  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px;}
-
-  /* masthead */
-  header.masthead{background:var(--ink); color:var(--paper); padding:40px 0 52px; position:relative; overflow:hidden;}
-  .backlink{font-family:"JetBrains Mono",monospace; font-size:12px; color:#8A8DA0; text-decoration:none; letter-spacing:.06em;}
-  .backlink:hover{color:var(--amber);}
-  .eyebrow{font-family:"JetBrains Mono", monospace; font-size:12.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--amber); margin:28px 0 22px;}
-  h1{font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:clamp(34px,6vw,54px); line-height:1.05; letter-spacing:-.02em; margin:0 0 20px; color:#fff;}
-  h1 em{font-style:normal; color:var(--amber);}
-  .dek{font-size:clamp(18px,2.4vw,21px); color:#CDCFDA; max-width:620px; margin:0; line-height:1.5;}
-  .byline{font-family:"JetBrains Mono",monospace; font-size:12px; color:#8A8DA0; margin-top:26px; letter-spacing:.04em;}
-  /* signature: paper -> digital -> agent rail */
-  .stages{margin-top:34px; display:flex; align-items:center; gap:10px; font-family:"JetBrains Mono",monospace; font-size:11.5px; color:#8A8DA0; flex-wrap:wrap;}
-  .stages .dot{width:10px; height:10px; border-radius:50%; background:#4B4E5E; display:inline-block; margin-right:6px; vertical-align:-1px;}
-  .stages .on .dot{background:var(--amber); box-shadow:0 0 0 4px rgba(226,152,43,.2);}
-  .stages .on{color:var(--amber);}
-  .stages .bar{width:34px; height:2px; background:#3A3D4C;}
-
-  /* body */
-  main{padding:56px 0 24px;}
-  p{margin:0 0 22px;}
-  main h2{font-family:"Space Grotesk", sans-serif; font-weight:600; letter-spacing:-.015em; font-size:clamp(25px,3.4vw,32px); line-height:1.14; margin:56px 0 12px;}
-  main h3{font-family:"Space Grotesk", sans-serif; font-weight:600; font-size:21px; margin:38px 0 10px; letter-spacing:-.01em;}
-  .sectnum{font-family:"JetBrains Mono", monospace; font-size:12.5px; letter-spacing:.2em; color:var(--amber-deep); text-transform:uppercase; display:block; margin-top:8px;}
-  a{color:var(--amber-deep); text-decoration:underline; text-underline-offset:2px; text-decoration-thickness:1px;}
-  a:hover{color:var(--ink);}
+  body{margin:0; background:var(--page); color:var(--ink); font-family:var(--sans); font-size:18px; line-height:1.6; -webkit-font-smoothing:antialiased;}
+  a{color:var(--agent); text-underline-offset:3px;}
+  a:focus-visible{outline:2px solid var(--agent); outline-offset:3px; border-radius:2px;}
+  .col{max-width:var(--col); margin-left:auto; margin-right:auto; padding-left:24px; padding-right:24px;}
+  .wide{max-width:var(--wide); margin-left:auto; margin-right:auto; padding-left:24px; padding-right:24px;}
+  p{margin:0 0 18px; max-width:64ch;}
   strong{font-weight:600;}
-  .lede{font-size:21px; line-height:1.55;}
-  .lede::first-letter{font-family:"Space Grotesk",sans-serif; font-weight:700; float:left; font-size:74px; line-height:.78; padding:6px 12px 0 0; color:var(--amber-deep);}
-  .label{font-family:"Space Grotesk",sans-serif; font-weight:600; font-size:17px; margin:28px 0 10px;}
 
-  figure{margin:34px 0;}
-  .diagram{background:var(--paper-2); border:1px solid var(--line-strong); border-radius:14px; padding:20px 18px 12px;}
-  .diagram svg{width:100%; height:auto; display:block;}
-  .diagram.wide{overflow-x:auto;}
-  .diagram.wide svg{min-width:620px;}
-  figcaption{font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--slate); margin-top:10px; letter-spacing:.02em;}
-  figcaption b{color:var(--amber-deep); font-weight:600;}
+  /* hero */
+  .top{padding:28px 0 0;}
+  .back{font-size:14px; color:var(--graphite); text-decoration:none;}
+  .back:hover{color:var(--agent);}
+  h1{font-size:clamp(46px, 9.4vw, 104px); line-height:.94; letter-spacing:-.035em; font-weight:600; margin:56px 0 14px;}
+  .machine{font-family:var(--mono); font-size:14px; color:var(--agent); margin:0 0 26px; word-break:break-word;}
+  .dek{font-size:clamp(20px, 2.6vw, 25px); line-height:1.35; letter-spacing:-.01em; max-width:30ch; margin:0 0 14px;}
+  .byline{font-size:14px; color:var(--graphite); margin:0;}
+  .hero-fig{margin-top:36px; margin-bottom:0;}
+  .hero-fig svg{width:100%; height:auto; display:block;}
+  .key{display:flex; gap:22px; flex-wrap:wrap; font-size:14px; color:var(--graphite); margin-top:10px;}
+  .key i{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:7px;}
 
-  .callout{border-left:3px solid var(--amber); background:#FBF4E6; padding:16px 20px; border-radius:0 10px 10px 0; margin:28px 0; font-size:17px; line-height:1.55;}
-  .callout .tag{font-family:"JetBrains Mono",monospace; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--amber-deep); display:block; margin-bottom:6px;}
-  .callout.teal{border-color:var(--teal); background:var(--teal-soft);}
-  .callout.teal .tag{color:#136B61;}
+  /* sections */
+  section{padding-top:80px;}
+  h2{font-size:clamp(28px, 4vw, 38px); line-height:1.08; letter-spacing:-.025em; font-weight:600; margin:0 0 14px;}
+  h3{font-size:19px; font-weight:600; letter-spacing:-.01em; margin:34px 0 10px;}
+  .lead{font-size:20px; line-height:1.5;}
+  figure{margin-top:28px; margin-bottom:28px;}
+  .panel{background:var(--panel); border:1px solid var(--rule); border-radius:16px; padding:22px 22px 16px;}
+  .panel svg{width:100%; height:auto; display:block;}
+  .scroll{overflow-x:auto;}
+  .scroll svg{min-width:640px;}
+  figcaption{font-size:14px; color:var(--graphite); margin-top:10px; max-width:64ch;}
 
-  .formula{background:var(--ink); color:#E8E6DF; border-radius:10px; padding:20px 22px; margin:0 0 24px; font-family:"JetBrains Mono",monospace; font-size:15px; line-height:1.8; overflow-x:auto; white-space:nowrap;}
-  .formula .k{color:var(--amber);}
-  .formula .m{color:#8FC9A0;}
+  /* metric heading */
+  .metric-h{display:flex; align-items:center; gap:16px; margin-bottom:12px;}
+  .badge{flex:none; width:52px; height:52px; border-radius:12px; background:var(--agent); color:#fff; display:grid; place-items:center; font-size:26px; font-weight:600;}
+  .metric-h h2{margin:0;}
+  .metric-h .w{font-size:14px; color:var(--graphite); display:block; margin-top:4px;}
 
-  ol.principles{padding-left:0; list-style:none; counter-reset:p; margin:0 0 24px;}
-  ol.principles li{counter-increment:p; position:relative; padding:0 0 16px 44px; font-size:17.5px; line-height:1.5;}
-  ol.principles li::before{content:counter(p, decimal-leading-zero); position:absolute; left:0; top:1px; font-family:"JetBrains Mono",monospace; font-size:13px; color:var(--amber-deep); font-weight:600;}
-  ol.principles li b, ul.clean li b{font-family:"Space Grotesk",sans-serif; font-weight:600; font-size:16.5px;}
-  ul.clean{list-style:none; padding:0; margin:0 0 24px;}
-  ul.clean li{position:relative; padding:0 0 14px 30px; font-size:17.5px; line-height:1.5;}
-  ul.clean li::before{content:"›"; position:absolute; left:6px; top:-1px; color:var(--amber-deep); font-family:"Space Grotesk",sans-serif; font-weight:700; font-size:20px;}
-  ul.checks{list-style:none; padding:0; margin:0 0 24px;}
-  ul.checks li{position:relative; padding:0 0 12px 34px; font-size:17.5px; line-height:1.5;}
-  ul.checks li::before{content:""; position:absolute; left:4px; top:5px; width:15px; height:15px; border:1.5px solid var(--teal); border-radius:3px;}
+  /* principles */
+  .grid6{display:grid; grid-template-columns:repeat(3, 1fr); gap:1px; background:var(--rule); border:1px solid var(--rule); border-radius:16px; overflow:hidden; margin:28px 0 0;}
+  .grid6 div{background:var(--panel); padding:22px 20px 20px;}
+  .grid6 svg{width:44px; height:44px; display:block; margin-bottom:14px; color:var(--agent);}
+  .grid6 b{display:block; font-size:16px; line-height:1.3; margin-bottom:6px;}
+  .grid6 span{display:block; font-size:14.5px; line-height:1.45; color:var(--graphite);}
+  .nots{display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 0; padding:0; list-style:none;}
+  .nots li{font-size:15px; border:1px solid var(--rule); border-radius:999px; padding:7px 16px; background:var(--panel);}
+  .nots s{text-decoration-color:var(--loss); text-decoration-thickness:2px;}
+  .nots em{font-style:normal; color:var(--graphite);}
 
-  .tablewrap{overflow-x:auto; margin:24px 0 28px; border:1px solid var(--line-strong); border-radius:12px;}
-  table{border-collapse:collapse; width:100%; min-width:560px; font-size:14.5px; line-height:1.45; background:var(--paper-2);}
-  th,td{padding:11px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line);}
-  thead th{background:var(--ink); color:var(--paper); font-family:"Space Grotesk",sans-serif; font-weight:600; font-size:13.5px;}
-  tbody th{font-family:"Space Grotesk",sans-serif; font-weight:600; background:#FBF8F0; font-size:13.5px; white-space:nowrap;}
-  tbody tr:last-child td, tbody tr:last-child th{border-bottom:none;}
-  td.num, th.num{font-family:"JetBrains Mono",monospace; text-align:center; width:56px;}
+  /* formula */
+  .formula{font-family:var(--mono); font-size:15px; background:var(--ink); color:#E6E9F2; border-radius:12px; padding:18px 20px; overflow-x:auto; white-space:nowrap; margin:24px 0 0;}
+  .formula b{color:#9DAAF7; font-weight:500;}
 
-  footer.end{background:var(--ink); color:#BFC2CF; padding:46px 0 60px; margin-top:60px;}
-  footer.end h2{font-family:"Space Grotesk",sans-serif; color:#fff; font-size:20px; margin:0 0 16px;}
-  footer.end ul{margin:0 0 20px; padding-left:20px; font-size:16px; line-height:1.6;}
-  footer.end ul b{color:#fff; font-family:"Space Grotesk",sans-serif; font-weight:600;}
-  footer.end li.next b{color:var(--amber);}
-  footer.end a{color:var(--amber);}
-  .meta{font-family:"JetBrains Mono",monospace; font-size:11.5px; color:#7E8294; letter-spacing:.04em; margin-top:26px;}
+  /* level rail */
+  ol.rail{list-style:none; padding:0; margin:28px 0 8px; display:grid; grid-template-columns:repeat(5, 1fr); position:relative;}
+  ol.rail::before{content:""; position:absolute; left:18px; right:calc(20% - 18px); top:17px; height:2px; background:linear-gradient(90deg, var(--rule), var(--agent));}
+  ol.rail li{position:relative; padding:0 12px 0 0;}
+  ol.rail .n{width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:var(--panel); border:2px solid var(--rule); font-weight:600; font-size:15px; position:relative; z-index:1;}
+  ol.rail li:nth-child(3) .n{border-color:var(--agent-2);}
+  ol.rail li:nth-child(4) .n{border-color:var(--agent); color:var(--agent);}
+  ol.rail li:nth-child(5) .n{border-color:var(--agent); background:var(--agent); color:#fff;}
+  ol.rail b{display:block; font-size:15px; line-height:1.3; margin:12px 0 4px;}
+  ol.rail span{display:block; font-size:14px; line-height:1.4; color:var(--graphite);}
 
-  @media (max-width:560px){
-    body{font-size:18px;}
-    .lede::first-letter{font-size:60px;}
+  /* measures */
+  dl.measures{display:grid; grid-template-columns:repeat(2, 1fr); gap:10px 28px; margin:22px 0 0;}
+  dl.measures div{border-top:2px solid var(--rule); padding-top:10px;}
+  dl.measures div.head{border-top-color:var(--agent);}
+  dl.measures dt{font-weight:600; font-size:15.5px;}
+  dl.measures dd{margin:2px 0 0; font-size:14.5px; color:var(--graphite); line-height:1.4;}
+
+  /* mandate card */
+  .mandate-wrap{display:grid; grid-template-columns:1.25fr 1fr; gap:24px; align-items:center; margin:28px 0 0;}
+  .mandate{background:var(--panel); border:1.5px solid var(--agent); border-radius:16px; padding:20px 22px; position:relative;}
+  .mandate h4{margin:0 0 12px; font-size:18px; font-weight:600; display:flex; justify-content:space-between; align-items:baseline; gap:12px;}
+  .mandate h4 small{font-size:13px; color:var(--graphite); font-weight:400;}
+  .mandate dl{display:grid; grid-template-columns:auto 1fr; gap:6px 16px; margin:0 0 16px; font-size:15px;}
+  .mandate dt{color:var(--graphite);}
+  .mandate dd{margin:0; font-family:var(--mono); font-size:14px;}
+  .mandate .revoke{display:inline-block; font-size:14px; font-weight:600; color:var(--loss); border:1.5px solid var(--loss); border-radius:8px; padding:5px 12px;}
+  .notmandate{font-size:15.5px; color:var(--graphite);}
+  .notmandate .pw{display:block; font-family:var(--mono); font-size:15px; color:var(--ink); background:var(--panel); border:1px dashed var(--loss); border-radius:10px; padding:12px 14px; margin:8px 0;}
+
+  /* supporting */
+  .three{display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; margin:24px 0 0;}
+  .three div{border-top:2px solid var(--ink); padding-top:14px;}
+  .three svg{width:36px; height:36px; color:var(--agent); display:block; margin-bottom:10px;}
+  .three b{display:block; font-size:16px; margin-bottom:4px;}
+  .three span{font-size:14.5px; color:var(--graphite); line-height:1.45; display:block;}
+
+  /* airlines */
+  .airlines{display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; margin:18px 0 0;}
+  .airlines div{font-size:15px; line-height:1.45; color:var(--graphite);}
+  .airlines b{display:block; color:var(--ink); font-size:16px; margin-bottom:4px;}
+  .callout{font-size:22px; line-height:1.35; letter-spacing:-.01em; border-left:4px solid var(--agent); padding:4px 0 4px 20px; margin:34px 0 0; max-width:34ch;}
+
+  /* checklist */
+  ul.checks{list-style:none; padding:0; margin:20px 0 0; display:grid; grid-template-columns:repeat(2, 1fr); gap:12px 28px;}
+  ul.checks li{position:relative; padding-left:32px; font-size:16px; line-height:1.4;}
+  ul.checks li::before{content:""; position:absolute; left:0; top:2px; width:18px; height:18px; border:2px solid var(--agent); border-radius:5px;}
+
+  /* footer */
+  footer{background:var(--ink); color:#C9CFDA; margin-top:88px; padding:56px 0 64px;}
+  footer h2{color:#fff; font-size:26px;}
+  footer ol{padding:0; margin:22px 0 28px; list-style:none; display:grid; gap:14px;}
+  footer li{font-size:16px; line-height:1.45; padding-left:22px; position:relative;}
+  footer li::before{content:""; position:absolute; left:0; top:9px; width:8px; height:8px; border-radius:50%; background:#5A6375;}
+  footer li.next::before{background:#9DAAF7; box-shadow:0 0 0 4px rgba(157,170,247,.2);}
+  footer li b{color:#fff;}
+  footer a{color:#9DAAF7;}
+
+  /* svg text helpers */
+  svg text{font-family:var(--sans);}
+  .s-ink{fill:var(--ink);} .s-mut{fill:var(--graphite);} .s-ag{fill:var(--agent);} .s-loss{fill:var(--loss);} .s-mono{font-family:var(--mono);}
+
+  /* ---------- motion ---------- */
+  /* hero: the agent's reach */
+  .hero-fig .reach{stroke-dasharray:1100; animation:draw 1.5s cubic-bezier(.3,.7,.2,1) .3s both;}
+  .hero-fig .reach-fill{animation:fadein 1.2s .9s both;}
+  .hero-fig .ray{stroke-dasharray:1; animation:ray .7s ease-out both; animation-delay:calc(1.2s + var(--d, 0s));}
+  .hero-fig .in rect{animation:tint .5s ease-out both; animation-delay:calc(1.5s + var(--d, 0s));}
+  .hero-fig .out{opacity:.2; animation:forget 1.8s ease-in-out 2.1s both;}
+  @keyframes draw{from{stroke-dashoffset:1100;}}
+  @keyframes fadein{from{opacity:0;}}
+  @keyframes ray{from{stroke-dashoffset:1;}}
+  @keyframes tint{from{stroke:var(--rule);}}
+  @keyframes forget{from{opacity:1;}}
+
+  /* safety cap: plays while visible */
+  .cap .p2{opacity:0;}
+  .play .cap .p1{animation:phase1 9s ease-in-out infinite;}
+  .play .cap .p2{animation:phase2 9s ease-in-out infinite;}
+  .play .cap .ceiling{animation:lift 9s ease-in-out infinite;}
+  @keyframes phase1{0%,36%{opacity:1;} 46%,86%{opacity:0;} 96%,100%{opacity:1;}}
+  @keyframes phase2{0%,36%{opacity:0;} 46%,86%{opacity:1;} 96%,100%{opacity:0;}}
+  @keyframes lift{0%,36%{transform:translateY(0);} 46%,86%{transform:translateY(-84px);} 96%,100%{transform:translateY(0);}}
+
+  /* recovery pipeline token */
+  .play .pipe .token{animation:travel 7s linear infinite;}
+  .play .pipe .halo{animation:travel 7s linear infinite, pulse 1.4s ease-in-out infinite;}
+  @keyframes travel{from{transform:translateX(0);} to{transform:translateX(780px);}}
+  @keyframes pulse{50%{opacity:.15;}}
+
+  /* chart grows in */
+  .js .chart .grow{transform:scaleX(0); transform-box:fill-box; transform-origin:left center;}
+  .js .play .chart .grow{animation:grow 1.1s cubic-bezier(.3,.7,.2,1) both;}
+  .js .play .chart .g2{animation-delay:.25s;} .js .play .chart .g3{animation-delay:.5s;}
+  .js .chart .total{opacity:0;}
+  .js .play .chart .total{animation:fadein .5s 1.3s both; opacity:1;}
+  @keyframes grow{to{transform:scaleX(1);}}
+
+  @media (prefers-reduced-motion:reduce){
+    *, *::before, *::after{animation:none !important;}
+    .js .chart .grow{transform:none;}
+    .js .chart .total{opacity:1;}
   }
+
+  @media (max-width:720px){
+    body{font-size:17px;}
+    .grid6{grid-template-columns:1fr 1fr;}
+    .three, .airlines{grid-template-columns:1fr;}
+    .mandate-wrap{grid-template-columns:1fr;}
+    ol.rail{grid-template-columns:1fr; gap:18px;}
+    ol.rail::before{left:17px; right:auto; top:18px; bottom:18px; width:2px; height:auto; background:linear-gradient(180deg, var(--rule), var(--agent));}
+    ol.rail li{display:grid; grid-template-columns:36px 1fr; column-gap:14px;}
+    ol.rail li b{margin-top:6px;}
+    ol.rail li span{grid-column:2;}
+    dl.measures, ul.checks{grid-template-columns:1fr;}
+  }
+  @media (max-width:440px){ .grid6{grid-template-columns:1fr;} }
+  @media (max-width:720px){ .hero-fig{overflow:hidden;} .hero-fig svg{width:220%; max-width:none; margin-left:-12%;} .key{flex-direction:column; gap:6px;} }
 </style>
 </head>
 <body>
+<script>document.documentElement.classList.add('js');</script>
 
-<header class="masthead">
-  <div class="wrap">
-    <a class="backlink" href="/blogs/">← All writing</a>
-    <p class="eyebrow">Agent-centered design · Part 1</p>
-    <h1>If an agent can't reach it, it will be <em>forgotten</em></h1>
-    <p class="dek">Products have always been designed for people. The next generation has to be designed for the agents working on their behalf, and that needs a way to measure how agent-ready a product really is.</p>
-    <p class="byline">Yeshwanth Sadum · December 16, 2026</p>
-    <div class="stages" aria-hidden="true">
-      <span><i class="dot"></i>paper</span><span class="bar"></span>
-      <span><i class="dot"></i>digital</span><span class="bar"></span>
-      <span class="on"><i class="dot"></i>agent-accessible</span>
-    </div>
+<header class="top">
+  <div class="col">
+    <a class="back" href="/blogs/">← All writing</a>
+    <h1>Agent-Centered Design</h1>
+    <p class="machine" aria-label="The same title, written for an agent">{"series": "agent-centered-design", "part": 1, "readers": ["people", "agents"]}</p>
+    <p class="dek">Part 1: If an agent can't reach it, it will be forgotten.</p>
+    <p class="byline">Yeshwanth Sadum, 16 December 2026</p>
+  </div>
+  <div class="wide">
+    <figure class="hero-fig" role="img" aria-label="An agent reaches the documents inside its circle and uses them. Documents outside its reach fade away.">
+      <svg viewBox="0 0 960 330" aria-hidden="true">
+      <circle class="reach-fill" cx="270" cy="170" r="160" fill="#2A44E8" fill-opacity=".06"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="225.9" y2="41.1" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.51s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="287.6" y2="40.2" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.49s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="178.0" y2="97.5" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.44s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="249.9" y2="100.1" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.27s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="306.0" y2="102.0" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.29s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="370.3" y2="98.6" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.46s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="172.3" y2="160.5" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.37s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="350.0" y2="163.4" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.30s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="181.5" y2="220.0" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.38s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="244.7" y2="225.6" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.23s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="316.3" y2="216.8" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.25s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="365.8" y2="217.8" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.40s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="228.3" y2="276.9" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.43s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="292.4" y2="275.6" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.40s"/>
+      <line class="ray" pathLength="1" x1="270" y1="170" x2="349.0" y2="276.8" stroke="#2A44E8" stroke-opacity=".35" stroke-width="1.2" style="--d:0.50s"/>
+      <g class="in" style="--d:0.51s"><rect x="212.9" y="24.1" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M218.9 34.1h14M218.9 40.1h14M218.9 46.1h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.49s"><rect x="274.6" y="23.2" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M280.6 33.2h14M280.6 39.2h14M280.6 45.2h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.44s"><rect x="165.0" y="80.5" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M171.0 90.5h14M171.0 96.5h14M171.0 102.5h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.27s"><rect x="236.9" y="83.1" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M242.9 93.1h14M242.9 99.1h14M242.9 105.1h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.29s"><rect x="293.0" y="85.0" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M299.0 95.0h14M299.0 101.0h14M299.0 107.0h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.46s"><rect x="357.3" y="81.6" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M363.3 91.6h14M363.3 97.6h14M363.3 103.6h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.37s"><rect x="159.3" y="143.5" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M165.3 153.5h14M165.3 159.5h14M165.3 165.5h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.30s"><rect x="337.0" y="146.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M343.0 156.4h14M343.0 162.4h14M343.0 168.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.38s"><rect x="168.5" y="203.0" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M174.5 213.0h14M174.5 219.0h14M174.5 225.0h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.23s"><rect x="231.7" y="208.6" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M237.7 218.6h14M237.7 224.6h14M237.7 230.6h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.25s"><rect x="303.3" y="199.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M309.3 209.8h14M309.3 215.8h14M309.3 221.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.40s"><rect x="352.8" y="200.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M358.8 210.8h14M358.8 216.8h14M358.8 222.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.43s"><rect x="215.3" y="259.9" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M221.3 269.9h14M221.3 275.9h14M221.3 281.9h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.40s"><rect x="279.4" y="258.6" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M285.4 268.6h14M285.4 274.6h14M285.4 280.6h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="in" style="--d:0.50s"><rect x="336.0" y="259.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#2A44E8" stroke-width="1.5"/><path d="M342.0 269.8h14M342.0 275.8h14M342.0 281.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="31.2" y="19.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M37.2 29.8h14M37.2 35.8h14M37.2 41.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="98.4" y="18.9" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M104.4 28.9h14M104.4 34.9h14M104.4 40.9h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="158.6" y="22.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M164.6 32.4h14M164.6 38.4h14M164.6 44.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="337.1" y="19.1" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M343.1 29.1h14M343.1 35.1h14M343.1 41.1h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="404.8" y="27.9" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M410.8 37.9h14M410.8 43.9h14M410.8 49.9h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="462.0" y="20.7" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M468.0 30.7h14M468.0 36.7h14M468.0 42.7h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="532.0" y="29.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M538.0 39.4h14M538.0 45.4h14M538.0 51.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="593.2" y="22.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M599.2 32.8h14M599.2 38.8h14M599.2 44.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="661.6" y="18.6" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M667.6 28.6h14M667.6 34.6h14M667.6 40.6h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="721.7" y="21.5" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M727.7 31.5h14M727.7 37.5h14M727.7 43.5h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="772.3" y="19.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M778.3 29.4h14M778.3 35.4h14M778.3 41.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="836.9" y="27.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M842.9 37.8h14M842.9 43.8h14M842.9 49.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="896.9" y="25.0" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M902.9 35.0h14M902.9 41.0h14M902.9 47.0h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="50.2" y="82.5" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M56.2 92.5h14M56.2 98.5h14M56.2 104.5h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="110.8" y="78.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M116.8 88.8h14M116.8 94.8h14M116.8 100.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="424.7" y="86.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M430.7 96.4h14M430.7 102.4h14M430.7 108.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="477.9" y="84.9" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M483.9 94.9h14M483.9 100.9h14M483.9 106.9h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="544.4" y="88.5" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M550.4 98.5h14M550.4 104.5h14M550.4 110.5h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="609.7" y="81.5" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M615.7 91.5h14M615.7 97.5h14M615.7 103.5h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="675.7" y="79.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M681.7 89.4h14M681.7 95.4h14M681.7 101.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="728.7" y="87.1" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M734.7 97.1h14M734.7 103.1h14M734.7 109.1h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="786.4" y="83.9" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M792.4 93.9h14M792.4 99.9h14M792.4 105.9h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="846.6" y="86.0" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M852.6 96.0h14M852.6 102.0h14M852.6 108.0h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="40.0" y="141.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M46.0 151.8h14M46.0 157.8h14M46.0 163.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="99.1" y="145.1" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M105.1 155.1h14M105.1 161.1h14M105.1 167.1h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="408.4" y="149.9" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M414.4 159.9h14M414.4 165.9h14M414.4 171.9h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="473.2" y="141.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M479.2 151.4h14M479.2 157.4h14M479.2 163.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="528.2" y="146.0" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M534.2 156.0h14M534.2 162.0h14M534.2 168.0h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="584.4" y="143.5" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M590.4 153.5h14M590.4 159.5h14M590.4 165.5h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="648.7" y="139.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M654.7 149.4h14M654.7 155.4h14M654.7 161.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="708.9" y="147.2" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M714.9 157.2h14M714.9 163.2h14M714.9 169.2h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="772.1" y="141.0" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M778.1 151.0h14M778.1 157.0h14M778.1 163.0h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="838.3" y="148.5" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M844.3 158.5h14M844.3 164.5h14M844.3 170.5h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="895.3" y="143.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M901.3 153.4h14M901.3 159.4h14M901.3 165.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="48.8" y="208.6" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M54.8 218.6h14M54.8 224.6h14M54.8 230.6h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="115.1" y="208.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M121.1 218.4h14M121.1 224.4h14M121.1 230.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="415.7" y="203.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M421.7 213.8h14M421.7 219.8h14M421.7 225.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="483.4" y="201.2" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M489.4 211.2h14M489.4 217.2h14M489.4 223.2h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="536.1" y="203.0" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M542.1 213.0h14M542.1 219.0h14M542.1 225.0h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="603.9" y="204.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M609.9 214.8h14M609.9 220.8h14M609.9 226.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="675.2" y="206.3" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M681.2 216.3h14M681.2 222.3h14M681.2 228.3h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="730.2" y="205.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M736.2 215.4h14M736.2 221.4h14M736.2 227.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="794.8" y="198.6" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M800.8 208.6h14M800.8 214.6h14M800.8 220.6h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="860.4" y="207.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M866.4 217.4h14M866.4 223.4h14M866.4 229.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="32.3" y="262.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M38.3 272.8h14M38.3 278.8h14M38.3 284.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="89.7" y="265.6" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M95.7 275.6h14M95.7 281.6h14M95.7 287.6h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="151.0" y="258.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M157.0 268.8h14M157.0 274.8h14M157.0 280.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="399.6" y="262.4" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M405.6 272.4h14M405.6 278.4h14M405.6 284.4h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="460.4" y="268.5" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M466.4 278.5h14M466.4 284.5h14M466.4 290.5h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="531.8" y="259.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M537.8 269.8h14M537.8 275.8h14M537.8 281.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="588.0" y="262.2" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M594.0 272.2h14M594.0 278.2h14M594.0 284.2h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="651.8" y="259.5" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M657.8 269.5h14M657.8 275.5h14M657.8 281.5h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="721.6" y="269.9" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M727.6 279.9h14M727.6 285.9h14M727.6 291.9h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="777.5" y="263.8" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M783.5 273.8h14M783.5 279.8h14M783.5 285.8h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="833.4" y="259.2" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M839.4 269.2h14M839.4 275.2h14M839.4 281.2h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <g class="out"><rect x="899.5" y="261.2" width="26" height="34" rx="3" fill="#FFFFFF" stroke="#9AA3B0" stroke-width="1.5"/><path d="M905.5 271.2h14M905.5 277.2h14M905.5 283.2h9" stroke="#B7BFCA" stroke-width="1.4"/></g>
+      <circle class="reach" cx="270" cy="170" r="160" fill="none" stroke="#2A44E8" stroke-width="1.5" stroke-dasharray="1100"/>
+      <circle cx="270" cy="170" r="22" fill="#2A44E8"/><circle cx="270" cy="170" r="32" fill="none" stroke="#2A44E8" stroke-opacity=".3" stroke-width="1.5"/>
+      <text x="270" y="175" text-anchor="middle" font-size="12" font-weight="600" fill="#FFFFFF">agent</text>
+      </svg>
+      <div class="key"><span><i style="background:var(--agent)"></i>Inside the agent's reach: read, trusted, used</span><span><i style="background:var(--rule)"></i>Outside it: slowly forgotten</span></div>
+    </figure>
   </div>
 </header>
 
 <main>
-<div class="wrap">
 
-  <p class="lede"><strong>Information that agents cannot reach will eventually be lost.</strong> It won't be deleted. It will simply stop being used, because the first reader of most information is no longer a person.</p>
+<section class="col">
+  <p class="lead">More and more work starts with someone asking an agent: find the policy, compare the flights, change the config. The agent answers from what it can reach. Everything else drops out of the answer, and then out of use.</p>
+  <p><strong>Agent-centered design</strong> means building products, services and knowledge so that agents are first-class users, alongside the people they work for.</p>
+</section>
 
-  <p>More and more work starts with someone asking an agent: find the policy, compare the flights, summarise last quarter's incidents, change the config. The agent answers from what it can reach. Whatever sits outside that reach does not appear in the answer, and over time people stop going to look for it.</p>
-
-  <p>We have seen this happen before. A website that search engines could not index might as well not have existed. A manual that was never scanned stayed in a cabinet until someone threw it away. Agents are the next filter, and it is a stricter one: an agent needs to read your information, and often needs to act on it too.</p>
-
-  <p><strong>Agent-centered design</strong> is the practice of building products, services and knowledge bases so that agents are first-class users. It sits beside human-centered design rather than replacing it. The people are still the ones being served; more and more often, the agent is the one doing the work for them.</p>
-
-  <span class="sectnum">01 — the arc</span>
-  <h2>From paper to agent-accessible</h2>
-
-  <p>Information has moved through three stages, and each one changed who could read it.</p>
-
-  <figure>
-    <div class="diagram">
-      <svg viewBox="0 0 760 172" role="img" aria-label="Each step widens who can use information: paper, then digitalisation, then agent-accessible." font-family="Space Grotesk, sans-serif" font-size="12">
-        <defs><marker id="arc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5A6072"/></marker></defs>
-        <text x="24" y="26" font-size="15" font-weight="600" fill="#15171F">Each step widens who can use information</text>
-        <g fill="none" stroke="#5A6072" stroke-width="1.25"><path d="M234 102H266" marker-end="url(#arc-arrow)"/><path d="M476 102H508" marker-end="url(#arc-arrow)"/></g>
-        <rect x="24" y="48" width="210" height="108" rx="8" fill="none" stroke="#CFC6AE" stroke-width="1.25"/>
-        <text x="38" y="76" font-size="15" font-weight="600" fill="#15171F">1. Paper</text>
-        <text x="38" y="102" fill="#15171F">Reader: a person at a desk</text>
-        <text x="38" y="120" fill="#15171F">Unlocked: a lasting record</text>
-        <text x="38" y="138" fill="#5A6072">Lost when: never scanned</text>
-        <rect x="266" y="48" width="210" height="108" rx="8" fill="none" stroke="#CFC6AE" stroke-width="1.25"/>
-        <text x="280" y="76" font-size="15" font-weight="600" fill="#15171F">2. Digitalisation</text>
-        <text x="280" y="102" fill="#15171F">Reader: a person at a screen</text>
-        <text x="280" y="120" fill="#15171F">Unlocked: search and sharing</text>
-        <text x="280" y="138" fill="#5A6072">Lost when: nobody opens it</text>
-        <rect x="508" y="48" width="210" height="108" rx="8" fill="#E2982B" fill-opacity="0.12" stroke="#E2982B" stroke-width="2"/>
-        <text x="522" y="76" font-size="15" font-weight="600" fill="#15171F">3. Agent-accessible</text>
-        <text x="522" y="102" fill="#15171F">Reader: an agent for a person</text>
-        <text x="522" y="120" fill="#15171F">Unlocked: action at scale</text>
-        <text x="522" y="138" fill="#5A6072">Lost when: out of agent reach</text>
+<section>
+  <div class="col"><h2>Each era changed the reader</h2>
+  <p>Every move left behind whatever didn't make it across. Unscanned paper went first. Content that agents can't reach is next.</p></div>
+  <figure class="wide">
+    <div class="panel scroll">
+      <svg viewBox="0 0 960 250" role="img" aria-label="Three eras: paper read by a person at a desk, digital read by a person at a screen, and agent-accessible read by an agent for a person.">
+        <defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5B6472"/></marker></defs>
+        <g fill="none" stroke="#5B6472" stroke-width="1.5"><path d="M304 70H336" marker-end="url(#ar1)"/><path d="M624 70H656" marker-end="url(#ar1)"/></g>
+        <rect x="20" y="10" width="280" height="226" rx="12" fill="none" stroke="#D5DBE2" stroke-width="1.5"/>
+        <g transform="translate(138 30)" fill="none" stroke="#0F1724" stroke-width="1.6" stroke-linejoin="round"><path d="M0 0H30L44 14V58H0Z"/><path d="M30 0V14H44"/><path d="M8 26H36M8 34H36M8 42H26" stroke="#5B6472"/></g>
+        <text x="40" y="126" font-size="20" font-weight="600" class="s-ink">Paper</text>
+        <text x="40" y="158" font-size="14.5" class="s-ink">Read by a person at a desk</text>
+        <text x="40" y="182" font-size="14.5" class="s-ink">Gave us a lasting record</text>
+        <text x="40" y="214" font-size="14.5" class="s-loss">Lost if never scanned</text>
+        <rect x="340" y="10" width="280" height="226" rx="12" fill="none" stroke="#D5DBE2" stroke-width="1.5"/>
+        <g transform="translate(446 34)" fill="none" stroke="#0F1724" stroke-width="1.6" stroke-linejoin="round"><rect x="0" y="0" width="68" height="44" rx="4"/><path d="M26 44V54M14 56H54"/><path d="M10 14H50M10 22H58M10 30H40" stroke="#5B6472"/></g>
+        <text x="360" y="126" font-size="20" font-weight="600" class="s-ink">Digital</text>
+        <text x="360" y="158" font-size="14.5" class="s-ink">Read by a person at a screen</text>
+        <text x="360" y="182" font-size="14.5" class="s-ink">Gave us search and sharing</text>
+        <text x="360" y="214" font-size="14.5" class="s-loss">Lost if nobody opens it</text>
+        <rect x="660" y="10" width="280" height="226" rx="12" fill="#EEF0FD" stroke="#2A44E8" stroke-width="2"/>
+        <g transform="translate(800 62)" stroke="#2A44E8" stroke-width="1.6" fill="none">
+          <path d="M0 0L-30 -22M0 0L30 -22M0 0L-36 10M0 0L36 10M0 0L-14 26M0 0L14 26"/>
+          <circle r="10" fill="#2A44E8"/>
+          <g fill="#FFFFFF"><circle cx="-30" cy="-22" r="5"/><circle cx="30" cy="-22" r="5"/><circle cx="-36" cy="10" r="5"/><circle cx="36" cy="10" r="5"/><circle cx="-14" cy="26" r="5"/><circle cx="14" cy="26" r="5"/></g>
+        </g>
+        <text x="680" y="126" font-size="20" font-weight="600" class="s-ink">Agent-accessible</text>
+        <text x="680" y="158" font-size="14.5" class="s-ink">Read by an agent, for a person</text>
+        <text x="680" y="182" font-size="14.5" class="s-ink">Gives us action at scale</text>
+        <text x="680" y="214" font-size="14.5" class="s-loss">Lost if out of agent reach</text>
       </svg>
     </div>
-    <figcaption><b>Fig. 1</b> — paper → digitalisation → agent-accessible</figcaption>
+  </figure>
+</section>
+
+<section class="col">
+  <h2>Six principles</h2>
+  <p>Treat an agent as a user with its own needs: a way in, information it can trust, permission to act, and a safety net.</p>
+  <div class="grid6">
+    <div>
+      <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 22C5 16 9 14 13 14S21 16 24 22C21 28 17 30 13 30S5 28 2 22Z"/><circle cx="13" cy="22" r="3"/><path d="M33 13L29 22L33 31M38 13L42 22L38 31"/></svg>
+      <b>Design for two readers</b><span>A person and an agent read every page. Neither should have to scrape.</span>
+    </div>
+    <div>
+      <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="15" width="16" height="14" rx="4"/><path d="M19 22H25"/><path d="M29 14C27 14 27 18 27 22S27 30 29 30M37 14C39 14 39 18 39 22S39 30 37 30"/><circle cx="33" cy="22" r="1.5" fill="currentColor"/></svg>
+      <b>Expose actions, not just screens</b><span>"Hold a seat" should be a callable action, not only a button.</span>
+    </div>
+    <div>
+      <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="22" height="28" rx="3"/><path d="M9 16H21M9 22H21M9 28H16"/><path d="M26 18L34 14L40 20L36 28L28 30"/><circle cx="34" cy="21" r="1.6" fill="currentColor"/></svg>
+      <b>Meaning travels with data</b><span>Units, source, owner and date are part of the fact.</span>
+    </div>
+    <div>
+      <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 22H40"/><path d="M4 16V28M16 18V26M28 18V26M40 16V28" stroke-width="1.6"/><circle cx="28" cy="22" r="5" fill="currentColor"/></svg>
+      <b>Delegation is graded</b><span>From read-only to "book under ₹20,000", with limits people understand.</span>
+    </div>
+    <div>
+      <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14H28C34 14 38 18 38 24S34 34 28 34H14"/><path d="M17 8L11 14L17 20"/></svg>
+      <b>Every action can be undone</b><span>More power needs stronger confirmation, audit and rollback.</span>
+    </div>
+    <div>
+      <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 32A16 16 0 0 1 38 32"/><path d="M22 32L31 20"/><circle cx="22" cy="32" r="2.5" fill="currentColor"/><path d="M10 25L12 26M22 16V18.5M34 25L32 26" stroke-width="1.6"/></svg>
+      <b>Readiness is measured</b><span>"We have an API" is not a score. Score it like accessibility.</span>
+    </div>
+  </div>
+  <ul class="nots" aria-label="What agent-centered design is not">
+    <li><s>Removing the UI</s> <em>people still review</em></li>
+    <li><s>A chatbot bolted on</s> <em>let the user's agent in</em></li>
+    <li><s>Unlimited access</s> <em>scope agents precisely</em></li>
+  </ul>
+</section>
+
+<section>
+  <div class="col"><h2>The Agent Readiness Score</h2>
+  <p>Four core metrics, each rated 0 to 4, weighted into a score out of 100.</p></div>
+  <figure class="wide">
+    <div class="panel scroll">
+      <svg viewBox="0 0 960 140" role="img" aria-label="Weights: Connection 25, Information quality 30, Control 20, Recovery 25.">
+        <rect x="20" y="16" width="226" height="108" rx="8" fill="#EEF0FD"/><rect x="20" y="16" width="226" height="4" fill="#2A44E8"/>
+        <text x="36" y="56" font-size="30" font-weight="600" class="s-ag">C</text><text x="230" y="52" font-size="14" text-anchor="end" class="s-mut">25 pts</text>
+        <text x="36" y="86" font-size="15" font-weight="600" class="s-ink">Ease of connection</text><text x="36" y="108" font-size="13.5" class="s-mut">Can an agent get in?</text>
+        <rect x="250" y="16" width="272" height="108" rx="8" fill="#EEF0FD"/><rect x="250" y="16" width="272" height="4" fill="#2A44E8"/>
+        <text x="266" y="56" font-size="30" font-weight="600" class="s-ag">Q</text><text x="506" y="52" font-size="14" text-anchor="end" class="s-mut">30 pts</text>
+        <text x="266" y="86" font-size="15" font-weight="600" class="s-ink">Quality of information</text><text x="266" y="108" font-size="13.5" class="s-mut">Can it trust what it finds?</text>
+        <rect x="526" y="16" width="180" height="108" rx="8" fill="#EEF0FD"/><rect x="526" y="16" width="180" height="4" fill="#2A44E8"/>
+        <text x="542" y="56" font-size="30" font-weight="600" class="s-ag">A</text><text x="690" y="52" font-size="14" text-anchor="end" class="s-mut">20 pts</text>
+        <text x="542" y="86" font-size="15" font-weight="600" class="s-ink">Control</text><text x="542" y="108" font-size="13.5" class="s-mut">What may it do?</text>
+        <rect x="710" y="16" width="230" height="108" rx="8" fill="#EEF0FD"/><rect x="710" y="16" width="230" height="4" fill="#2A44E8"/>
+        <text x="726" y="56" font-size="30" font-weight="600" class="s-ag">R</text><text x="924" y="52" font-size="14" text-anchor="end" class="s-mut">25 pts</text>
+        <text x="726" y="86" font-size="15" font-weight="600" class="s-ink">Recovery</text><text x="726" y="108" font-size="13.5" class="s-mut">What if it's wrong?</text>
+      </svg>
+    </div>
+    <figcaption>The width of each block is its share of the 100 points.</figcaption>
   </figure>
 
-  <p>Each step made information useful to more people, and each left behind whatever didn't make the move. Paper records that were never scanned have mostly dropped out of working memory. Digital content that agents cannot reach is next.</p>
+  <figure class="wide">
+    <div class="panel scroll">
+      <svg viewBox="0 0 960 236" role="img" aria-label="Five levels, from 0 Invisible to 4 Agent-first.">
+        <rect x="20" y="136" width="176" height="36" rx="6" fill="#2A44E8" fill-opacity=".06" stroke="#D5DBE2"/>
+        <text x="32" y="160" font-size="17" font-weight="600" class="s-ink">0</text><text x="52" y="160" font-size="15" font-weight="600" class="s-ink">Invisible</text>
+        <text x="22" y="198" font-size="13.5" class="s-mut">Agents can't reach,</text><text x="22" y="216" font-size="13.5" class="s-mut">read or act on it</text>
+        <rect x="204" y="110" width="176" height="62" rx="6" fill="#2A44E8" fill-opacity=".12" stroke="#D5DBE2"/>
+        <text x="216" y="134" font-size="17" font-weight="600" class="s-ink">1</text><text x="236" y="134" font-size="15" font-weight="600" class="s-ink">Tolerated</text>
+        <text x="206" y="198" font-size="13.5" class="s-mut">Only by imitating a</text><text x="206" y="216" font-size="13.5" class="s-mut">human: scrape, click</text>
+        <rect x="388" y="84" width="176" height="88" rx="6" fill="#2A44E8" fill-opacity=".2" stroke="#D5DBE2"/>
+        <text x="400" y="108" font-size="17" font-weight="600" class="s-ink">2</text><text x="420" y="108" font-size="15" font-weight="600" class="s-ink">Supported</text>
+        <text x="390" y="198" font-size="13.5" class="s-mut">Stable API, built</text><text x="390" y="216" font-size="13.5" class="s-mut">for developers</text>
+        <rect x="572" y="58" width="176" height="114" rx="6" fill="#2A44E8" fill-opacity=".32" stroke="#2A44E8"/>
+        <text x="584" y="82" font-size="17" font-weight="600" class="s-ink">3</text><text x="604" y="82" font-size="15" font-weight="600" class="s-ink">Native</text>
+        <text x="574" y="198" font-size="13.5" class="s-mut">Built for agents:</text><text x="574" y="216" font-size="13.5" class="s-mut">described and scoped</text>
+        <rect x="756" y="32" width="184" height="140" rx="6" fill="#2A44E8"/>
+        <text x="768" y="56" font-size="17" font-weight="600" fill="#FFFFFF">4</text><text x="788" y="56" font-size="15" font-weight="600" fill="#FFFFFF">Agent-first</text>
+        <text x="758" y="198" font-size="13.5" class="s-mut">Designed around agents,</text><text x="758" y="216" font-size="13.5" class="s-mut">tested with them</text>
+      </svg>
+    </div>
+    <figcaption>One scale for every metric. Each metric below shows what its levels look like.</figcaption>
+  </figure>
 
-  <p>The third step is different in kind. Digitalisation changed the <em>format</em>; agent accessibility changes the <em>reader</em>. An agent does not browse, skim or ask a colleague. It reaches what it can, trusts what it finds and acts on it, often on someone else's behalf.</p>
+  <div class="col">
+    <div class="formula" aria-label="ARS equals 25 times C over 4, plus 30 times Q over 4, plus 20 times the minimum of A and R plus 1, over 4, plus 25 times R over 4">ARS = 25·<b>C</b>/4 + 30·<b>Q</b>/4 + 20·<b>min(A, R+1)</b>/4 + 25·<b>R</b>/4</div>
+    <h3>The safety cap</h3>
+    <p>Control only counts up to one level above Recovery. Power you can't undo doesn't score.</p>
+  </div>
+  <figure class="wide" data-reveal>
+    <div class="panel scroll">
+      <svg class="cap" viewBox="0 0 960 262" role="img" aria-label="Control is level 4 but Recovery is level 1, so the cap at Recovery plus 1 counts Control as 2. When Recovery rises to 3, the cap rises and all of Control counts.">
+        <text x="235" y="44" text-anchor="middle" font-size="15" font-weight="600" class="s-ink">Control (A)</text>
+        <text x="485" y="44" text-anchor="middle" font-size="15" font-weight="600" class="s-ink">Recovery (R)</text>
+        <g font-size="12.5" text-anchor="end" class="s-mut"><text x="160" y="90">4</text><text x="160" y="132">3</text><text x="160" y="174">2</text><text x="160" y="216">1</text></g>
+        <rect x="170" y="194" width="130" height="36" rx="6" fill="#2A44E8"/>
+        <rect x="170" y="152" width="130" height="36" rx="6" fill="#2A44E8"/>
+        <rect class="p1" x="170" y="110" width="130" height="36" rx="6" fill="none" stroke="#D2362B" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <rect class="p1" x="170" y="68" width="130" height="36" rx="6" fill="none" stroke="#D2362B" stroke-width="1.5" stroke-dasharray="5 4"/>
+        <rect class="p2" x="170" y="110" width="130" height="36" rx="6" fill="#2A44E8"/>
+        <rect class="p2" x="170" y="68" width="130" height="36" rx="6" fill="#2A44E8"/>
+        <rect x="420" y="194" width="130" height="36" rx="6" fill="#2A44E8"/>
+        <rect x="420" y="152" width="130" height="36" rx="6" fill="none" stroke="#D5DBE2" stroke-width="1.5"/>
+        <rect x="420" y="110" width="130" height="36" rx="6" fill="none" stroke="#D5DBE2" stroke-width="1.5"/>
+        <rect x="420" y="68" width="130" height="36" rx="6" fill="none" stroke="#D5DBE2" stroke-width="1.5"/>
+        <rect class="p2" x="420" y="152" width="130" height="36" rx="6" fill="#2A44E8"/>
+        <rect class="p2" x="420" y="110" width="130" height="36" rx="6" fill="#2A44E8"/>
+        <g class="ceiling"><path d="M160 149H310" stroke="#0F1724" stroke-width="2.5"/><text x="318" y="153" font-size="13" font-weight="600" class="s-ink">cap = R + 1</text></g>
+        <g class="p1"><text x="610" y="110" font-size="17" font-weight="600" class="s-ink">Recovery is 1, so Control</text><text x="610" y="134" font-size="17" font-weight="600" class="s-ink">counts only up to 2.</text><text x="610" y="164" font-size="14.5" class="s-loss">Levels 3 and 4 earn nothing.</text></g>
+        <g class="p2"><text x="610" y="110" font-size="17" font-weight="600" class="s-ink">Add preview, undo and audit:</text><text x="610" y="134" font-size="17" font-weight="600" class="s-ink">Recovery rises to 3.</text><text x="610" y="164" font-size="14.5" class="s-ag">Now all 4 levels of Control count.</text></g>
+      </svg>
+    </div>
+  </figure>
 
-  <span class="sectnum">02 — principles</span>
-  <h2>What agent-centered design is</h2>
+  <figure class="wide">
+    <div class="panel scroll">
+      <svg viewBox="0 0 960 92" role="img" aria-label="Score bands: 0 to 24 invisible, 25 to 49 reachable, 50 to 74 usable, 75 to 100 agent-first.">
+        <rect x="20" y="10" width="226" height="72" rx="8" fill="#2A44E8" fill-opacity=".05"/>
+        <rect x="250" y="10" width="226" height="72" rx="8" fill="#2A44E8" fill-opacity=".13"/>
+        <rect x="480" y="10" width="226" height="72" rx="8" fill="#2A44E8" fill-opacity=".26"/>
+        <rect x="710" y="10" width="230" height="72" rx="8" fill="#2A44E8"/>
+        <text x="36" y="40" font-size="15.5" font-weight="600" class="s-ink">Invisible <tspan class="s-mut" font-weight="400">0–24</tspan></text><text x="36" y="64" font-size="13.5" class="s-mut">Agents route around you</text>
+        <text x="266" y="40" font-size="15.5" font-weight="600" class="s-ink">Reachable <tspan class="s-mut" font-weight="400">25–49</tspan></text><text x="266" y="64" font-size="13.5" class="s-mut">Slow, error-prone</text>
+        <text x="496" y="40" font-size="15.5" font-weight="600" class="s-ink">Usable <tspan class="s-mut" font-weight="400">50–74</tspan></text><text x="496" y="64" font-size="13.5" class="s-ink">Reliable for routine tasks</text>
+        <text x="726" y="40" font-size="15.5" font-weight="600" fill="#FFFFFF">Agent-first <tspan font-weight="400" fill="#DDE2FD">75–100</tspan></text><text x="726" y="64" font-size="13.5" fill="#DDE2FD">Trusted to act for users</text>
+      </svg>
+    </div>
+  </figure>
+</section>
 
-  <p>Agent-centered design treats an AI agent as a user with its own needs: a way in, information it can trust, clear permission to act, and a safety net when it gets things wrong. Six principles follow from that.</p>
-
-  <ol class="principles">
-    <li><b>Design for two readers.</b> Every screen, document and record has a human reader and an agent reader. Neither should have to scrape what the other was given.</li>
-    <li><b>Expose capabilities, not just screens.</b> "Search flights", "hold a seat", "cancel booking" should exist as callable actions with typed inputs. They should not only be buttons on a page.</li>
-    <li><b>Meaning travels with the data.</b> Schema, units, source, owner and last-updated date are part of the information. They are not optional extras.</li>
-    <li><b>Delegation is graded, not all-or-nothing.</b> Users should be able to give an agent a little power (read only) or a lot (book under ₹20,000), with scopes and limits they understand.</li>
-    <li><b>Every agent action can be checked, confirmed or undone.</b> The more power an agent holds, the stronger the confirmation, audit and rollback have to be.</li>
-    <li><b>Readiness is measured, not claimed.</b> "We have an API" is not a score. A product's agent-readiness should be scored, compared and improved like accessibility or performance.</li>
+<section class="col">
+  <div class="metric-h"><div class="badge" aria-hidden="true">C</div><div><h2>Ease of connection</h2><span class="w">25 points. Can an agent get in?</span></div></div>
+  <p>An API somewhere isn't enough. The agent needs to sign in on a user's behalf, know what it can call, and not be treated as an attacker.</p>
+  <ol class="rail" aria-label="Connection levels">
+    <li><div class="n">0</div><b>Blocked</b><span>Paper, phone-only, or bots blocked</span></li>
+    <li><div class="n">1</div><b>Scrape the UI</b><span>Agents drive the human UI with a shared password</span></li>
+    <li><div class="n">2</div><b>Developer API</b><span>Documented API, keys for developers</span></li>
+    <li><div class="n">3</div><b>Agent interface</b><span>MCP server, OAuth scopes, agents allowed</span></li>
+    <li><div class="n">4</div><b>Discoverable</b><span>Listed in registries, full feature parity</span></li>
   </ol>
+  <dl class="measures">
+    <div class="head"><dt>Feature parity</dt><dd>Actions an agent can call ÷ actions in the UI</dd></div>
+    <div><dt>Time to first call</dt><dd>A fresh agent, public docs only</dd></div>
+    <div><dt>Delegated sign-in</dt><dd>Access without sharing a password</dd></div>
+    <div><dt>Bot posture</dt><dd>Good agents allowed, abuse blocked</dd></div>
+  </dl>
+</section>
 
-  <h3>What it is not</h3>
-  <ul class="clean">
-    <li><b>Not removing the UI.</b> People still need to see, verify and override. The interface for people becomes the place to review what agents did.</li>
-    <li><b>Not a chatbot bolted on.</b> A chat widget on your site is your agent. Agent-centered design is about letting <em>the user's</em> agent in.</li>
-    <li><b>Not unlimited access.</b> Good agent-centered products often say <em>no</em> to agents more precisely than today's products, because they can tell agents and people apart and scope each one.</li>
-  </ul>
+<section>
+  <div class="col">
+    <div class="metric-h"><div class="badge" aria-hidden="true">Q</div><div><h2>Quality of information</h2><span class="w">30 points. Can the agent trust what it finds?</span></div></div>
+    <p>A person can work around a stale page. An agent acts on it with confidence. Here is the same fact in two forms.</p>
+  </div>
+  <figure class="wide">
+    <div class="panel scroll">
+      <svg viewBox="0 0 960 300" role="img" aria-label="The same refund rule as a scanned page with no date or owner, and as a structured record with units, source, owner, date and a stable ID.">
+        <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5B6472"/></marker></defs>
+        <text x="24" y="28" font-size="15" font-weight="600" class="s-ink">For a person reading a scan</text>
+        <g transform="rotate(-2 150 160)">
+          <rect x="44" y="50" width="210" height="230" rx="4" fill="#F3F5F7" stroke="#D5DBE2"/>
+          <g fill="#C9CFD8"><rect x="64" y="74" width="150" height="8" rx="3"/><rect x="64" y="94" width="170" height="6" rx="3"/><rect x="64" y="108" width="130" height="6" rx="3"/><rect x="64" y="122" width="160" height="6" rx="3"/><rect x="64" y="152" width="170" height="6" rx="3"/><rect x="64" y="166" width="120" height="6" rx="3"/><rect x="64" y="180" width="150" height="6" rx="3"/><rect x="64" y="210" width="90" height="6" rx="3"/><rect x="64" y="224" width="140" height="6" rx="3"/></g>
+          <rect x="64" y="136" width="150" height="10" rx="3" fill="#9AA3B0"/>
+          <circle cx="210" cy="244" r="20" fill="none" stroke="#C9CFD8" stroke-width="2"/>
+        </g>
+        <g fill="none" stroke="#D2362B" stroke-width="1.5">
+          <circle cx="282" cy="96" r="9"/><path d="M278 92L286 100M286 92L278 100"/>
+          <circle cx="282" cy="146" r="9"/><path d="M278 142L286 150M286 142L278 150"/>
+          <circle cx="282" cy="196" r="9"/><path d="M278 192L286 200M286 192L278 200"/>
+          <circle cx="282" cy="246" r="9"/><path d="M278 242L286 250M286 242L278 250"/>
+        </g>
+        <g font-size="14" class="s-ink"><text x="298" y="101">Text inside an image</text><text x="298" y="151">No date</text><text x="298" y="201">No owner</text><text x="298" y="251">Which version?</text></g>
+        <path d="M448 160H498" stroke="#5B6472" stroke-width="1.5" marker-end="url(#ar2)"/>
+        <text x="473" y="150" font-size="12.5" text-anchor="middle" class="s-mut">same fact</text>
+        <text x="520" y="28" font-size="15" font-weight="600" class="s-ink">For people and agents</text>
+        <rect x="514" y="50" width="250" height="230" rx="8" fill="#0F1724"/>
+        <g font-size="13" class="s-mono" fill="#E6E9F2">
+          <text x="530" y="80">{</text>
+          <text x="542" y="106"><tspan fill="#9DAAF7">"refund_days"</tspan>: 7,</text>
+          <text x="542" y="132"><tspan fill="#9DAAF7">"applies_to"</tspan>: "economy",</text>
+          <text x="542" y="158"><tspan fill="#9DAAF7">"source"</tspan>: "fare rules v4",</text>
+          <text x="542" y="184"><tspan fill="#9DAAF7">"owner"</tspan>: "pricing",</text>
+          <text x="542" y="210"><tspan fill="#9DAAF7">"updated"</tspan>: "2026-11-30",</text>
+          <text x="542" y="236"><tspan fill="#9DAAF7">"id"</tspan>: "refunds#window"</text>
+          <text x="530" y="262">}</text>
+        </g>
+        <g stroke="#2A44E8" stroke-width="1.5"><path d="M772 102H792"/><path d="M772 128H792"/><path d="M772 154H792"/><path d="M772 180H792"/><path d="M772 206H792"/><path d="M772 232H792"/></g>
+        <g font-size="14" class="s-ink"><text x="800" y="107">Structure, units</text><text x="800" y="133">Context, scope</text><text x="800" y="159">Provenance</text><text x="800" y="185">Owner</text><text x="800" y="211">Freshness</text><text x="800" y="237">Addressable</text></g>
+      </svg>
+    </div>
+    <figcaption>Illustrative record. Consistency (one source of truth) and completeness (covering the questions users really ask) complete the list.</figcaption>
+  </figure>
+  <div class="col">
+    <ol class="rail" aria-label="Information quality levels">
+      <li><div class="n">0</div><b>Scans</b><span>Undated, unowned, tribal knowledge</span></li>
+      <li><div class="n">1</div><b>Free text</b><span>Duplicated and often stale</span></li>
+      <li><div class="n">2</div><b>Mostly structured</b><span>Dates and owners on key content</span></li>
+      <li><div class="n">3</div><b>Single source</b><span>Schema, versions, provenance on every record</span></li>
+      <li><div class="n">4</div><b>Self-checking</b><span>Agents run a test set; gaps fixed at the source</span></li>
+    </ol>
+    <dl class="measures">
+      <div class="head"><dt>Answerability</dt><dd>Share of 50–200 real questions an agent answers correctly from your sources</dd></div>
+      <div><dt>Structured share</dt><dd>Key facts in typed fields, not prose or images</dd></div>
+      <div><dt>Freshness and ownership</dt><dd>Items with a date and a named owner</dd></div>
+      <div><dt>Contradiction rate</dt><dd>Sampled facts where your own sources disagree</dd></div>
+    </dl>
+  </div>
+</section>
 
-  <span class="sectnum">03 — the measure</span>
-  <h2>The Agent Readiness Score</h2>
-
-  <p>The Agent Readiness Score (ARS) rates a product, website or knowledge source from 0 to 100. It is built from four core metrics, each scored on the same five-level scale. Three supporting metrics are reported beside it.</p>
-
-  <div class="tablewrap"><table>
-    <thead><tr><th class="num">Level</th><th>Name</th><th>What it means across every metric</th></tr></thead>
-    <tbody>
-      <tr><td class="num">0</td><th>Invisible</th><td>The agent cannot reach, read or act on it at all.</td></tr>
-      <tr><td class="num">1</td><th>Tolerated</th><td>Possible only by imitating a human: scraping pages, clicking through UIs, parsing PDFs.</td></tr>
-      <tr><td class="num">2</td><th>Supported</th><td>A documented, stable machine interface exists, but it was designed for developers, not agents.</td></tr>
-      <tr><td class="num">3</td><th>Native</th><td>Built for agents: structured, self-describing, scoped, with agent-specific identity and limits.</td></tr>
-      <tr><td class="num">4</td><th>Agent-first</th><td>Agent workflows are designed in from the start, and the product is tested against real agents.</td></tr>
-    </tbody>
-  </table></div>
-
-  <p>Each core metric has a weight that reflects how much it limits real-world agent use.</p>
-
-  <div class="tablewrap"><table>
-    <thead><tr><th>Core metric</th><th>Question it answers</th><th class="num">Weight</th></tr></thead>
-    <tbody>
-      <tr><th>Ease of connection (C)</th><td>Can an agent get in?</td><td class="num">25</td></tr>
-      <tr><th>Quality of information (Q)</th><td>Can the agent trust what it finds?</td><td class="num">30</td></tr>
-      <tr><th>Control given to the agent (A)</th><td>What is the agent allowed to do?</td><td class="num">20</td></tr>
-      <tr><th>Human in the loop and recovery (R)</th><td>What happens when the agent is wrong?</td><td class="num">25</td></tr>
-    </tbody>
-  </table></div>
-
-  <div class="formula"><span class="k">ARS</span> = 25 · <span class="m">C</span>/4 + 30 · <span class="m">Q</span>/4 + 20 · <span class="m">min(A, R+1)</span>/4 + 25 · <span class="m">R</span>/4</div>
-
-  <div class="callout"><span class="tag">The safety cap</span>Control only counts up to one level above Recovery. A site that lets agents spend money but cannot undo a wrong purchase scores no better than one that lets agents do less. This stops a product from scoring well by granting power it cannot safely back up.</div>
-
-  <p><strong>Reading the total.</strong> 0–24 is <em>invisible</em>: agents route around you. 25–49 is <em>reachable</em>: agents can get in, but slowly and with mistakes. 50–74 is <em>usable</em>: agents work with you reliably for routine tasks. 75–100 is <em>agent-first</em>: agents can be trusted to work on the user's behalf.</p>
-
-  <span class="sectnum">04 — metric one</span>
-  <h2>Ease of connection (C)</h2>
-
-  <p>Ease of connection measures how cheaply and reliably an agent can get into your product. It is not enough to have "an API somewhere". The agent also needs a way to authenticate on a user's behalf, a description of what it can call, and nothing in the way that treats it as an attacker.</p>
-
-  <div class="tablewrap"><table>
-    <thead><tr><th class="num">Level</th><th>What it looks like</th></tr></thead>
-    <tbody>
-      <tr><td class="num">0</td><td>Paper, scanned images, phone-only, or a site that blocks automated access outright.</td></tr>
-      <tr><td class="num">1</td><td>Only the human UI. Agents must scrape HTML or drive a browser. Login is a shared username and password.</td></tr>
-      <tr><td class="num">2</td><td>A documented public API or bulk export (REST, GraphQL, CSV). API keys exist, but are tied to developers, not end users.</td></tr>
-      <tr><td class="num">3</td><td>An MCP server or equivalent agent interface with described tools, OAuth with scopes, and a clear policy that allows agents.</td></tr>
-      <tr><td class="num">4</td><td>Discoverable without human setup: listed in registries, self-describing, with full feature parity and agent-specific rate limits.</td></tr>
-    </tbody>
-  </table></div>
-
-  <p class="label">What to measure</p>
-  <ul class="clean">
-    <li><b>Feature parity ratio:</b> machine-reachable actions ÷ actions available to a human in the UI. Below 50% means agents will keep falling back to scraping.</li>
-    <li><b>Time to first successful call:</b> how long a fresh agent, given only public docs, takes to complete one real task. Minutes is good; "needs a sales call" is level 1.</li>
-    <li><b>Delegated authentication:</b> can a user grant an agent access without handing over their password? Yes or no.</li>
-    <li><b>Bot posture:</b> does the product tell legitimate agents apart from abuse, or block everything that isn't a browser?</li>
-    <li><b>Machine-readable surface:</b> structured data on public pages (schema.org, sitemaps, an llms.txt-style index) so agents that do read pages read them correctly.</li>
-  </ul>
-
-  <p><strong>The common failure</strong> is an API that covers 20% of the product, built for one partner years ago. Agents hit the gap on the first non-trivial task and fall back to the browser.</p>
-
-  <span class="sectnum">05 — metric two</span>
-  <h2>Quality of information (Q)</h2>
-
-  <p>Quality of information measures whether an agent that reaches your data can understand it, trust it and use it correctly. It carries the most weight because a connected agent with bad information is worse than no agent. It acts confidently on the wrong thing.</p>
-
-  <p>A person can tolerate a stale wiki page because they know the team, notice the date and ask around. An agent usually cannot. Whatever context lives only in people's heads is missing for the agent.</p>
-
-  <div class="tablewrap"><table>
-    <thead><tr><th>Dimension</th><th>The agent needs</th><th>Failure looks like</th></tr></thead>
-    <tbody>
-      <tr><th>Structure</th><td>Typed fields, tables, schemas</td><td>Prices inside images, rules inside scanned PDFs</td></tr>
-      <tr><th>Freshness</th><td>A last-updated date on every item</td><td>A 2021 policy served as if it were current</td></tr>
-      <tr><th>Provenance</th><td>Source, owner and status (draft, approved)</td><td>Can't tell an official answer from a forum post</td></tr>
-      <tr><th>Consistency</th><td>One source of truth, or explicit precedence</td><td>Two pages give two refund windows</td></tr>
-      <tr><th>Context</th><td>Units, definitions, scope, the "why"</td><td>"Limit: 500" with no unit or scope</td></tr>
-      <tr><th>Addressability</th><td>Stable IDs and links to each section or record</td><td>The agent can only cite "the 80-page handbook"</td></tr>
-      <tr><th>Completeness</th><td>Coverage of the questions users really ask</td><td>Edge cases live only in support tickets</td></tr>
-    </tbody>
-  </table></div>
-
-  <div class="tablewrap"><table>
-    <thead><tr><th class="num">Level</th><th>What it looks like</th></tr></thead>
-    <tbody>
-      <tr><td class="num">0</td><td>Unstructured, undated, unowned. Mostly images, scans or tribal knowledge.</td></tr>
-      <tr><td class="num">1</td><td>Digital text, but free-form, duplicated and often stale.</td></tr>
-      <tr><td class="num">2</td><td>Mostly structured, with dates and owners on key content. Some contradictions remain.</td></tr>
-      <tr><td class="num">3</td><td>Schema-backed, versioned, single source of truth, with provenance on every record.</td></tr>
-      <tr><td class="num">4</td><td>Also continuously checked: agents answer a test set from your sources, and failures are fixed at the source.</td></tr>
-    </tbody>
-  </table></div>
-
-  <p class="label">What to measure</p>
-  <ul class="clean">
-    <li><b>Answerability:</b> the share of a set of 50–200 real user questions that an agent answers correctly using only your sources. This is the headline number.</li>
-    <li><b>Structured share:</b> % of key facts held in typed fields rather than prose or images.</li>
-    <li><b>Freshness and provenance coverage:</b> % of items with a last-updated date and a named owner.</li>
-    <li><b>Contradiction rate:</b> % of sampled facts where two of your own sources disagree.</li>
-  </ul>
-
-  <span class="sectnum">06 — metric three</span>
-  <h2>Control given to the agent (A)</h2>
-
-  <p>Control measures how much an agent may <em>do</em>, not just see, and how precisely the user can shape that power. Booking a flight is the classic test. Can the user's agent go from "find me something to Bengaluru on Friday under ₹8,000" to a confirmed ticket, inside limits the user set?</p>
-
-  <p>Control should be granted as a <strong>mandate</strong>: a scoped, time-bound, revocable permission. "Book economy flights on these routes, up to ₹8,000 each, until 31 December" is a mandate. "Here's my password" is not.</p>
-
-  <div class="tablewrap"><table>
-    <thead><tr><th class="num">Level</th><th>What the agent can do</th><th>Flight example</th></tr></thead>
-    <tbody>
-      <tr><td class="num">0</td><td>Nothing, not even read</td><td>Fares visible only in an app that blocks automation</td></tr>
-      <tr><td class="num">1</td><td>Read: search, compare, check status</td><td>Agent lists options; the user books by hand</td></tr>
-      <tr><td class="num">2</td><td>Prepare: fill carts, draft, hold</td><td>Agent holds a seat; the user pays on the site</td></tr>
-      <tr><td class="num">3</td><td>Act inside a mandate the user set</td><td>Agent books and pays within a fare cap, using a delegated payment token</td></tr>
-      <tr><td class="num">4</td><td>Full lifecycle with fine-grained, revocable mandates</td><td>Agent books, changes, cancels and claims refunds, each logged against the mandate</td></tr>
-    </tbody>
-  </table></div>
-
-  <p class="label">What to measure</p>
-  <ul class="clean">
-    <li><b>End-to-end action coverage:</b> % of important write actions (buy, change, cancel, submit) that an agent can finish without a human touching the UI.</li>
-    <li><b>Mandate granularity:</b> how many independent limits a user can set. Examples: amount, category, counterparty, time window, frequency.</li>
-    <li><b>Agent attribution:</b> % of actions recorded with both the agent's identity and the person it acted for.</li>
-    <li><b>Revocation time:</b> how long it takes a user to cut off an agent everywhere. Seconds, from one place, is the goal.</li>
-  </ul>
-
-  <p>Remember the safety cap. Control counts toward the score only up to one level above Recovery. Power without a way back is a liability, not a feature.</p>
-
-  <span class="sectnum">07 — metric four</span>
-  <h2>Human in the loop and disaster recovery (R)</h2>
-
-  <p>Recovery measures what happens when an agent is wrong, and agents will be wrong. A product is safe for agents when mistakes are caught before they matter, contained when they slip through, and reversible afterwards. This metric is what makes higher Control safe to grant.</p>
-
-  <p>Human in the loop is not the same as "ask the human every time". Confirming every click trains people to tap <em>yes</em> without reading. Good design matches the checkpoint to the risk.</p>
-
-  <div class="tablewrap"><table>
-    <thead><tr><th>Risk of the action</th><th>Checkpoint</th><th>Example</th></tr></thead>
-    <tbody>
-      <tr><th>Low and reversible</th><td>Act, then log</td><td>Save a search, add to cart</td></tr>
-      <tr><th>Medium or costly</th><td>Act, notify, allow undo within a window</td><td>Book a refundable fare, with a 24-hour free cancel</td></tr>
-      <tr><th>High or irreversible</th><td>Preview, then explicit human approval</td><td>Non-refundable fare, wire transfer, deleting records</td></tr>
-    </tbody>
-  </table></div>
-
-  <p class="label">The five parts of recovery</p>
-  <ol class="principles">
-    <li><b>Preview:</b> a dry run that shows the exact outcome (price, side effects, what changes) before anything is committed.</li>
-    <li><b>Proportionate approval:</b> checkpoints tiered by risk, as above, with a plain-language summary the human can actually check.</li>
-    <li><b>Containment:</b> limits on blast radius (money per day, actions per hour) and circuit breakers that pause an agent acting abnormally.</li>
-    <li><b>Reversibility:</b> undo windows, cancellations, soft deletes, version history and compensating actions for what cannot be undone.</li>
-    <li><b>Audit and hand-off:</b> a full record of who acted for whom, what, when and the stated intent. Plus a path to a human who sees that record.</li>
+<section class="col">
+  <div class="metric-h"><div class="badge" aria-hidden="true">A</div><div><h2>Control given to the agent</h2><span class="w">20 points. What may the agent do?</span></div></div>
+  <p>The test: can your agent turn "Bengaluru, Friday, under ₹8,000" into a confirmed ticket, inside limits you set?</p>
+  <ol class="rail" aria-label="Control levels">
+    <li><div class="n">0</div><b>None</b><span>Can't even read the fares</span></li>
+    <li><div class="n">1</div><b>Read</b><span>Lists options; you book by hand</span></li>
+    <li><div class="n">2</div><b>Prepare</b><span>Holds a seat; you pay</span></li>
+    <li><div class="n">3</div><b>Act in a mandate</b><span>Books and pays under a fare cap</span></li>
+    <li><div class="n">4</div><b>Full lifecycle</b><span>Books, changes, cancels, claims refunds</span></li>
   </ol>
+  <div class="mandate-wrap">
+    <div class="mandate" aria-label="Example mandate">
+      <h4>Mandate <small>for your travel agent</small></h4>
+      <dl>
+        <dt>Can</dt><dd>book, change economy flights</dd>
+        <dt>Routes</dt><dd>to and from Bengaluru</dd>
+        <dt>Limit</dt><dd>₹8,000 per ticket</dd>
+        <dt>Until</dt><dd>31 December</dd>
+      </dl>
+      <span class="revoke">Revoke</span>
+    </div>
+    <div class="notmandate">Scoped, time-bound and revocable. This is not a mandate:<span class="pw">"Here's my password."</span></div>
+  </div>
+  <dl class="measures">
+    <div class="head"><dt>Action coverage</dt><dd>Buy, change, cancel: finished without touching the UI</dd></div>
+    <div><dt>Mandate granularity</dt><dd>Limits a user can set: amount, category, time</dd></div>
+    <div><dt>Agent attribution</dt><dd>Actions logged with the agent and its person</dd></div>
+    <div><dt>Revocation time</dt><dd>Seconds, from one place</dd></div>
+  </dl>
+</section>
 
-  <div class="tablewrap"><table>
-    <thead><tr><th class="num">Level</th><th>What it looks like</th></tr></thead>
-    <tbody>
-      <tr><td class="num">0</td><td>No log of agent actions, no undo. Errors are found by the customer.</td></tr>
-      <tr><td class="num">1</td><td>Generic logs and the normal support process. Recovery is manual and slow.</td></tr>
-      <tr><td class="num">2</td><td>Confirmation for payments; cancellation and refund exist but are designed for humans.</td></tr>
-      <tr><td class="num">3</td><td>Risk-tiered checkpoints, previews, undo windows and agent-attributed audit trails.</td></tr>
-      <tr><td class="num">4</td><td>Also blast-radius limits, automatic circuit breakers, tested rollback, and drills for agent-caused incidents.</td></tr>
-    </tbody>
-  </table></div>
-
-  <p class="label">What to measure</p>
-  <ul class="clean">
-    <li><b>Reversibility coverage:</b> % of agent-reachable write actions that can be undone or compensated.</li>
-    <li><b>Time to recover:</b> median time from an agent mistake to the user being made whole.</li>
-    <li><b>Approval precision:</b> % of human approvals that are for high-risk actions. Low precision means fatigue and rubber-stamping.</li>
-    <li><b>Audit completeness:</b> % of agent actions with actor, principal, intent and outcome recorded.</li>
-  </ul>
-
-  <span class="sectnum">08 — beyond the score</span>
-  <h2>Supporting metrics</h2>
-
-  <p>Three more dimensions shape agent readiness but don't fit neatly into the core score. Report them beside the ARS as flags, not points.</p>
-
-  <div class="tablewrap"><table>
-    <thead><tr><th>Supporting metric</th><th>Question</th><th>Signals to check</th></tr></thead>
-    <tbody>
-      <tr><th>Discoverability</th><td>Will an agent know you exist and what you offer?</td><td>Listed in agent and tool registries; capabilities described in plain language; public pages carry structured data</td></tr>
-      <tr><th>Identity and trust</th><td>Can you tell which agent is acting, for whom, and whether to trust it?</td><td>Verifiable agent identity; per-agent consent screens; privacy controls on what agents can see</td></tr>
-      <tr><th>Agent economics</th><td>Is working through an agent viable for both sides?</td><td>Same prices and availability for agent and human channels; rate limits sized for agents; cost per completed task</td></tr>
-    </tbody>
-  </table></div>
-
-  <p>Identity and trust deserves special attention. Most of the risk in Metrics 3 and 4 comes from not knowing <em>which</em> agent did something and on <em>whose</em> authority. Part 2 will treat it in depth.</p>
-
-  <span class="sectnum">09 — worked example</span>
-  <h2>Three airlines, one task</h2>
-
-  <p>The same agent task gets very different results depending on the airline: "Book me a flight to Bengaluru on Friday under ₹8,000, aisle seat." The three airlines below are illustrative, not real companies.</p>
-
-  <figure>
-    <div class="diagram wide">
-      <svg viewBox="0 0 760 372" role="img" aria-label="Only Airline B reaches agent-first; the safety cap costs Airline C 10 points. Airline A scores 32.5, Airline C 57.5, Airline B 80." font-family="Space Grotesk, sans-serif" font-size="12">
-        <text x="24" y="28" font-size="15" font-weight="600" fill="#15171F">Only Airline B reaches agent-first; the safety cap costs Airline C 10 points</text>
-        <text x="24" y="48" font-size="11.5" fill="#5A6072">Bars show points, not levels: each segment = level ÷ 4 × that metric's weight (25, 30, 20, 25)</text>
-        <!-- band labels -->
-        <g font-size="11.5" fill="#5A6072" text-anchor="middle">
-          <text x="104" y="86">Invisible</text><text x="264" y="86">Reachable</text><text x="424" y="86">Usable</text><text x="584" y="86">Agent-first</text>
-        </g>
-        <!-- band lines per row -->
-        <g stroke="#B9B2A0" stroke-dasharray="3 4">
-          <line x1="184" x2="184" y1="116" y2="156"/><line x1="344" x2="344" y1="116" y2="156"/><line x1="504" x2="504" y1="116" y2="156"/>
-          <line x1="184" x2="184" y1="188" y2="228"/><line x1="344" x2="344" y1="188" y2="228"/><line x1="504" x2="504" y1="188" y2="228"/>
-          <line x1="184" x2="184" y1="260" y2="300"/><line x1="344" x2="344" y1="260" y2="300"/><line x1="504" x2="504" y1="260" y2="300"/>
-        </g>
-        <g stroke="#5A6072"><line x1="24" x2="24" y1="118" y2="154"/><line x1="24" x2="24" y1="190" y2="226"/><line x1="24" x2="24" y1="262" y2="298"/></g>
-        <g font-size="11.5" fill="#5A6072" text-anchor="middle" font-family="JetBrains Mono, monospace">
-          <text x="24" y="322">0</text><text x="184" y="322">25</text><text x="344" y="322">50</text><text x="504" y="322">75</text><text x="664" y="322">100</text>
-        </g>
-
-        <!-- Airline A: C1 Q2 A1 R1 -->
-        <text x="24" y="112" font-size="13" fill="#15171F"><tspan font-weight="600">Airline A: legacy website</tspan><tspan fill="#5A6072" font-size="11.5">   Levels: C 1, Q 2, A 1, R 1</tspan></text>
-        <rect x="24" y="122" width="40" height="28" fill="#1F8A7E" fill-opacity="0.3"><title>Connection 1/4 = 6.25 points</title></rect>
-        <rect x="64" y="122" width="96" height="28" fill="#E2982B" fill-opacity="0.35"><title>Information 2/4 = 15 points</title></rect>
-        <rect x="160" y="122" width="32" height="28" fill="#5B6BB5" fill-opacity="0.3"><title>Control 1/4 = 5 points</title></rect>
-        <rect x="192" y="122" width="40" height="28" fill="#3E8E5A" fill-opacity="0.3"><title>Recovery 1/4 = 6.25 points</title></rect>
-        <g font-size="11.5" fill="#15171F" text-anchor="middle"><text x="44" y="140">6.3</text><text x="112" y="140">15</text><text x="176" y="140">5</text><text x="212" y="140">6.3</text></g>
-        <text x="242" y="141" font-size="14" font-weight="700" fill="#15171F">32.5</text>
-
-        <!-- Airline C: C3 Q3 A4 R1 -->
-        <text x="24" y="184" font-size="13" fill="#15171F"><tspan font-weight="600">Airline C: powerful, no safety net</tspan><tspan fill="#5A6072" font-size="11.5">   Levels: C 3, Q 3, A 4, R 1</tspan></text>
-        <rect x="24" y="194" width="120" height="28" fill="#1F8A7E" fill-opacity="0.3"><title>Connection 3/4 = 18.75 points</title></rect>
-        <rect x="144" y="194" width="144" height="28" fill="#E2982B" fill-opacity="0.35"><title>Information 3/4 = 22.5 points</title></rect>
-        <rect x="288" y="194" width="64" height="28" fill="#5B6BB5" fill-opacity="0.3"><title>Control 4/4, counted as 2/4 by the safety cap = 10 points</title></rect>
-        <rect x="352" y="194" width="40" height="28" fill="#3E8E5A" fill-opacity="0.3"><title>Recovery 1/4 = 6.25 points</title></rect>
-        <rect x="392" y="194" width="64" height="28" fill="none" stroke="#B0492F" stroke-width="1.25" stroke-dasharray="4 3"><title>10 points lost to the safety cap</title></rect>
-        <g font-size="11.5" fill="#15171F" text-anchor="middle"><text x="84" y="212">18.8</text><text x="216" y="212">22.5</text><text x="320" y="212">10</text><text x="372" y="212">6.3</text><text x="424" y="212" fill="#B0492F">−10</text></g>
-        <text x="466" y="213" font-size="14" font-weight="700" fill="#15171F">57.5</text>
-
-        <!-- Airline B: C3 Q3 A4 R3 -->
-        <text x="24" y="256" font-size="13" fill="#15171F"><tspan font-weight="600">Airline B: agent-ready</tspan><tspan fill="#5A6072" font-size="11.5">   Levels: C 3, Q 3, A 4, R 3</tspan></text>
-        <rect x="24" y="266" width="120" height="28" fill="#1F8A7E" fill-opacity="0.3"><title>Connection 3/4 = 18.75 points</title></rect>
-        <rect x="144" y="266" width="144" height="28" fill="#E2982B" fill-opacity="0.35"><title>Information 3/4 = 22.5 points</title></rect>
-        <rect x="288" y="266" width="128" height="28" fill="#5B6BB5" fill-opacity="0.3"><title>Control 4/4 = 20 points</title></rect>
-        <rect x="416" y="266" width="120" height="28" fill="#3E8E5A" fill-opacity="0.3"><title>Recovery 3/4 = 18.75 points</title></rect>
-        <g font-size="11.5" fill="#15171F" text-anchor="middle"><text x="84" y="284">18.8</text><text x="216" y="284">22.5</text><text x="352" y="284">20</text><text x="476" y="284">18.8</text></g>
-        <text x="546" y="285" font-size="14" font-weight="700" fill="#15171F">80</text>
-
-        <!-- legend -->
-        <g font-size="11.5" fill="#15171F">
-          <rect x="24" y="343" width="12" height="12" rx="2" fill="#1F8A7E" fill-opacity="0.3"/><text x="42" y="353">C · Connection</text>
-          <rect x="144" y="343" width="12" height="12" rx="2" fill="#E2982B" fill-opacity="0.35"/><text x="162" y="353">Q · Information</text>
-          <rect x="264" y="343" width="12" height="12" rx="2" fill="#5B6BB5" fill-opacity="0.3"/><text x="282" y="353">A · Control</text>
-          <rect x="384" y="343" width="12" height="12" rx="2" fill="#3E8E5A" fill-opacity="0.3"/><text x="402" y="353">R · Recovery</text>
-          <rect x="504" y="343" width="12" height="12" rx="2" fill="none" stroke="#B0492F" stroke-width="1.25" stroke-dasharray="3 2"/><text x="522" y="353">Lost to the safety cap</text>
+<section>
+  <div class="col">
+    <div class="metric-h"><div class="badge" aria-hidden="true">R</div><div><h2>Human in the loop and recovery</h2><span class="w">25 points. What happens when the agent is wrong?</span></div></div>
+    <p>Confirming every click trains people to tap yes without reading. Match the checkpoint to the risk.</p>
+  </div>
+  <figure class="wide">
+    <div class="panel scroll">
+      <svg viewBox="0 0 960 208" role="img" aria-label="Low-risk reversible actions: act, then log. Medium-risk: act, notify, allow undo. High-risk or irreversible: preview, then human approval.">
+        <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5B6472"/></marker></defs>
+        <g font-size="15">
+          <rect x="20" y="12" width="210" height="52" rx="26" fill="#EEF0FD"/><text x="44" y="44" font-weight="600" class="s-ink">Low, reversible</text>
+          <path d="M238 38H276" stroke="#5B6472" stroke-width="1.5" marker-end="url(#ar3)"/>
+          <rect x="284" y="12" width="290" height="52" rx="8" fill="none" stroke="#2A44E8" stroke-width="1.5"/><text x="304" y="44" class="s-ink">Act, then log</text>
+          <text x="604" y="44" class="s-mut">Save a search, add to cart</text>
+          <rect x="20" y="78" width="210" height="52" rx="26" fill="#BCC5F8"/><text x="44" y="110" font-weight="600" class="s-ink">Medium or costly</text>
+          <path d="M238 104H276" stroke="#5B6472" stroke-width="1.5" marker-end="url(#ar3)"/>
+          <rect x="284" y="78" width="290" height="52" rx="8" fill="#EEF0FD" stroke="#2A44E8" stroke-width="1.5"/><text x="304" y="110" class="s-ink">Act, notify, allow undo</text>
+          <text x="604" y="110" class="s-mut">Refundable fare, 24-hour free cancel</text>
+          <rect x="20" y="144" width="210" height="52" rx="26" fill="#0F1724"/><text x="44" y="176" font-weight="600" fill="#FFFFFF">High, irreversible</text>
+          <path d="M238 170H276" stroke="#5B6472" stroke-width="1.5" marker-end="url(#ar3)"/>
+          <rect x="284" y="144" width="290" height="52" rx="8" fill="#2A44E8"/><text x="304" y="176" fill="#FFFFFF" font-weight="600">Preview, then human approves</text>
+          <text x="604" y="176" class="s-mut">Non-refundable fare, deleting records</text>
         </g>
       </svg>
     </div>
-    <figcaption><b>Fig. 2</b> — illustrative scores for three fictional airlines · C, Q, A, R each 0–4, weighted 25/30/20/25</figcaption>
   </figure>
+  <figure class="wide" data-reveal>
+    <div class="panel scroll">
+      <svg class="pipe" viewBox="0 0 960 150" role="img" aria-label="The five parts of recovery in order: preview, approve, contain, undo, audit.">
+        <path d="M80 48H860" stroke="#D5DBE2" stroke-width="3"/>
+        <g fill="#FFFFFF" stroke="#2A44E8" stroke-width="2">
+          <circle cx="80" cy="48" r="22"/><circle cx="275" cy="48" r="22"/><circle cx="470" cy="48" r="22"/><circle cx="665" cy="48" r="22"/><circle cx="860" cy="48" r="22"/>
+        </g>
+        <g fill="none" stroke="#2A44E8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M70 48C74 42 86 42 90 48C86 54 74 54 70 48Z"/><circle cx="80" cy="48" r="2" fill="#2A44E8"/>
+          <path d="M267 48L273 54L284 42"/>
+          <path d="M470 37L480 41V48C480 54 475 58 470 60C465 58 460 54 460 48V41Z"/>
+          <path d="M659 42H669C674 42 676 45 676 49S673 56 668 56H658M662 38L658 42L662 46"/>
+          <path d="M852 40H868M852 46H868M852 52H862M852 58H866"/>
+        </g>
+        <circle class="halo" cx="80" cy="48" r="11" fill="#2A44E8" fill-opacity=".25"/>
+        <circle class="token" cx="80" cy="48" r="5" fill="#2A44E8"/>
+        <g text-anchor="middle">
+          <text x="80" y="100" font-size="15.5" font-weight="600" class="s-ink">Preview</text><text x="80" y="122" font-size="13.5" class="s-mut">See the outcome first</text>
+          <text x="275" y="100" font-size="15.5" font-weight="600" class="s-ink">Approve</text><text x="275" y="122" font-size="13.5" class="s-mut">Only for risky steps</text>
+          <text x="470" y="100" font-size="15.5" font-weight="600" class="s-ink">Contain</text><text x="470" y="122" font-size="13.5" class="s-mut">Spend limits, circuit breakers</text>
+          <text x="665" y="100" font-size="15.5" font-weight="600" class="s-ink">Undo</text><text x="665" y="122" font-size="13.5" class="s-mut">Reverse or compensate</text>
+          <text x="860" y="100" font-size="15.5" font-weight="600" class="s-ink">Audit</text><text x="860" y="122" font-size="13.5" class="s-mut">Who, for whom, why</text>
+        </g>
+      </svg>
+    </div>
+  </figure>
+  <div class="col">
+    <ol class="rail" aria-label="Recovery levels">
+      <li><div class="n">0</div><b>None</b><span>No log, no undo</span></li>
+      <li><div class="n">1</div><b>Manual</b><span>Support tickets, slow fixes</span></li>
+      <li><div class="n">2</div><b>Basic</b><span>Payment confirmation, refunds built for people</span></li>
+      <li><div class="n">3</div><b>Designed</b><span>Risk-tiered checks, previews, undo, audit</span></li>
+      <li><div class="n">4</div><b>Drilled</b><span>Blast limits, circuit breakers, tested rollback</span></li>
+    </ol>
+    <dl class="measures">
+      <div class="head"><dt>Reversibility coverage</dt><dd>Agent actions that can be undone or compensated</dd></div>
+      <div><dt>Time to recover</dt><dd>From agent mistake to user made whole</dd></div>
+      <div><dt>Approval precision</dt><dd>Approvals spent on high-risk actions only</dd></div>
+      <div><dt>Audit completeness</dt><dd>Actor, principal, intent and outcome recorded</dd></div>
+    </dl>
+  </div>
+</section>
 
-  <p><strong>How to read the chart.</strong> Each metric is rated as a level from 0 to 4, shown beside each airline's name. The bars show the points each level earns: level ÷ 4 × the metric's weight. For example, Airline B's Control is level 4 of 4, so it earns all 20 of Control's points. Airline A's Quality is level 2 of 4, so it earns 15 of Quality's 30 points.</p>
+<section class="col">
+  <h2>Beside the score</h2>
+  <p>Three flags to report next to the ARS, not inside it.</p>
+  <div class="three">
+    <div><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="18" r="14"/><path d="M23 13L20 20L13 23L16 16Z" fill="currentColor"/></svg><b>Discoverability</b><span>Will an agent know you exist and what you offer?</span></div>
+    <div><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="8" width="28" height="20" rx="3"/><circle cx="13" cy="17" r="3"/><path d="M9 24C10 21 16 21 17 24M21 15H28M21 20H26"/></svg><b>Identity and trust</b><span>Which agent is acting, for whom, and should you trust it?</span></div>
+    <div><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="18" r="14"/><path d="M13 12H23M13 17H23M17 12C21 12 21 22 15 22L22 27"/></svg><b>Agent economics</b><span>Same prices for agents, rate limits sized for them</span></div>
+  </div>
+</section>
 
-  <p><strong>Airline A</strong> has fares on its pages, but the agent has to drive a browser through pop-ups and a CAPTCHA. Baggage rules live in a PDF. The agent can show options; the user still books by hand.</p>
+<section>
+  <div class="col"><h2>Three airlines, one task</h2>
+  <p>"Book me a flight to Bengaluru on Friday under ₹8,000, aisle seat." The airlines are made up; the gap is not.</p></div>
+  <figure class="wide" data-reveal>
+    <div class="panel scroll">
+      <svg class="chart" viewBox="0 0 760 360" role="img" aria-label="Agent Readiness Scores: Airline A 32.5, Airline C 57.5 after losing 10 points to the safety cap, Airline B 80.">
+        <defs>
+          <clipPath id="ca"><rect class="grow" x="24" y="116" width="700" height="40"/></clipPath>
+          <clipPath id="cc"><rect class="grow g2" x="24" y="188" width="700" height="40"/></clipPath>
+          <clipPath id="cb"><rect class="grow g3" x="24" y="260" width="700" height="40"/></clipPath>
+        </defs>
+        <text x="24" y="26" font-size="16" font-weight="600" class="s-ink">Only Airline B reaches agent-first</text>
+        <text x="24" y="46" font-size="13" class="s-mut">Each segment is points earned: level ÷ 4 × the metric's weight</text>
+        <g font-size="12.5" text-anchor="middle" class="s-mut"><text x="104" y="86">Invisible</text><text x="264" y="86">Reachable</text><text x="424" y="86">Usable</text><text x="584" y="86">Agent-first</text></g>
+        <g stroke="#B7BFCA" stroke-dasharray="3 4">
+          <path d="M184 116V156M344 116V156M504 116V156"/><path d="M184 188V228M344 188V228M504 188V228"/><path d="M184 260V300M344 260V300M504 260V300"/>
+        </g>
+        <g font-size="12" text-anchor="middle" class="s-mut"><text x="24" y="324">0</text><text x="184" y="324">25</text><text x="344" y="324">50</text><text x="504" y="324">75</text><text x="664" y="324">100</text></g>
 
-  <p><strong>Airline C</strong> has an MCP server, structured fares and lets agents pay. But a wrong booking can only be fixed by calling support. The safety cap counts its Control as 2, not 4, so it scores 57.5 instead of 67.5.</p>
+        <text x="24" y="110" font-size="14" class="s-ink"><tspan font-weight="600">Airline A: legacy website</tspan><tspan class="s-mut" font-size="12.5" dx="10">levels C1 Q2 A1 R1</tspan></text>
+        <g clip-path="url(#ca)">
+          <rect x="24" y="122" width="40" height="28" fill="#2A44E8"/><rect x="64" y="122" width="96" height="28" fill="#8C9BF4"/><rect x="160" y="122" width="32" height="28" fill="#BCC5F8"/><rect x="192" y="122" width="40" height="28" fill="#E1E5FB"/>
+          <g font-size="12" text-anchor="middle"><text x="44" y="141" fill="#FFFFFF">6.3</text><text x="112" y="141" class="s-ink">15</text><text x="176" y="141" class="s-ink">5</text><text x="212" y="141" class="s-ink">6.3</text></g>
+        </g>
+        <text class="total" x="242" y="142" font-size="16" font-weight="600" fill="#0F1724">32.5</text>
 
-  <p><strong>Airline B</strong> offers the same access and power. It adds a fare-cap mandate, a preview before payment, a 24-hour free cancel for agent bookings and an audit trail the user can see. The agent finishes the task, and the user can trust it to do so again.</p>
+        <text x="24" y="182" font-size="14" class="s-ink"><tspan font-weight="600">Airline C: powerful, no safety net</tspan><tspan class="s-mut" font-size="12.5" dx="10">levels C3 Q3 A4 R1</tspan></text>
+        <g clip-path="url(#cc)">
+          <rect x="24" y="194" width="120" height="28" fill="#2A44E8"/><rect x="144" y="194" width="144" height="28" fill="#8C9BF4"/><rect x="288" y="194" width="64" height="28" fill="#BCC5F8"/><rect x="352" y="194" width="40" height="28" fill="#E1E5FB"/>
+          <rect x="393" y="195" width="62" height="26" fill="none" stroke="#D2362B" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <g font-size="12" text-anchor="middle"><text x="84" y="213" fill="#FFFFFF">18.8</text><text x="216" y="213" class="s-ink">22.5</text><text x="320" y="213" class="s-ink">10</text><text x="372" y="213" class="s-ink">6.3</text><text x="424" y="213" class="s-loss">−10 cap</text></g>
+        </g>
+        <text class="total" x="466" y="214" font-size="16" font-weight="600" fill="#0F1724">57.5</text>
 
-  <div class="callout teal"><span class="tag">The takeaway</span>The gap between A and B decides who the agent books with. As more people search and book through agents, Airline A doesn't lose a ranking position. It drops out of the answer.</div>
+        <text x="24" y="254" font-size="14" class="s-ink"><tspan font-weight="600">Airline B: agent-ready</tspan><tspan class="s-mut" font-size="12.5" dx="10">levels C3 Q3 A4 R3</tspan></text>
+        <g clip-path="url(#cb)">
+          <rect x="24" y="266" width="120" height="28" fill="#2A44E8"/><rect x="144" y="266" width="144" height="28" fill="#8C9BF4"/><rect x="288" y="266" width="128" height="28" fill="#BCC5F8"/><rect x="416" y="266" width="120" height="28" fill="#E1E5FB"/>
+          <g font-size="12" text-anchor="middle"><text x="84" y="285" fill="#FFFFFF">18.8</text><text x="216" y="285" class="s-ink">22.5</text><text x="352" y="285" class="s-ink">20</text><text x="476" y="285" class="s-ink">18.8</text></g>
+        </g>
+        <text class="total" x="546" y="286" font-size="16" font-weight="600" fill="#0F1724">80</text>
 
-  <span class="sectnum">10 — closing</span>
+        <g font-size="12.5" class="s-ink">
+          <rect x="24" y="338" width="12" height="12" rx="2" fill="#2A44E8"/><text x="42" y="348">C Connection</text>
+          <rect x="146" y="338" width="12" height="12" rx="2" fill="#8C9BF4"/><text x="164" y="348">Q Information</text>
+          <rect x="272" y="338" width="12" height="12" rx="2" fill="#BCC5F8"/><text x="290" y="348">A Control</text>
+          <rect x="374" y="338" width="12" height="12" rx="2" fill="#E1E5FB" stroke="#BCC5F8"/><text x="392" y="348">R Recovery</text>
+          <rect x="484" y="338" width="12" height="12" rx="2" fill="none" stroke="#D2362B" stroke-dasharray="3 2"/><text x="502" y="348">Lost to the safety cap</text>
+        </g>
+      </svg>
+    </div>
+  </figure>
+  <div class="col">
+    <div class="airlines">
+      <div><b>A: legacy website</b>Agent fights pop-ups and a CAPTCHA. Baggage rules sit in a PDF. You still book by hand.</div>
+      <div><b>C: powerful, no safety net</b>MCP server, structured fares, agents can pay. Mistakes need a phone call, so the cap bites.</div>
+      <div><b>B: agent-ready</b>Same access, plus a fare-cap mandate, preview, 24-hour cancel and a visible audit trail.</div>
+    </div>
+    <p class="callout">Airline A doesn't lose a ranking position. It drops out of the answer.</p>
+  </div>
+</section>
+
+<section class="col">
   <h2>From storage to use</h2>
-
-  <p>The move from paper to digital was about <strong>storage</strong>. The move to agent-accessible is about <strong>use</strong>. Information that agents can reach, trust, act on and recover from will compound in value. Everything else will slowly fade from view.</p>
-
-  <p>Agent-centered design gives teams a way to make that shift on purpose. Measure all four core metrics, respect the safety cap, and improve the lowest score first.</p>
-
-  <p class="label">A self-check for any product</p>
+  <p>Paper to digital was about storing information. Digital to agent-accessible is about using it. Score all four metrics, respect the cap, and fix the lowest first.</p>
+  <h3>A self-check for any product</h3>
   <ul class="checks">
-    <li>Can a user's agent sign in without the user's password?</li>
-    <li>Can an agent do at least half of what a human can do in the UI?</li>
-    <li>Does every key fact have a date, an owner and a single source of truth?</li>
+    <li>Can a user's agent sign in without their password?</li>
+    <li>Can an agent do at least half of what the UI does?</li>
+    <li>Does every key fact have a date, an owner and one source?</li>
     <li>Can a user give an agent a limited, revocable mandate?</li>
     <li>Is every agent action logged with who it acted for?</li>
     <li>Can a wrong agent action be undone without calling support?</li>
   </ul>
+</section>
 
-</div>
 </main>
 
-<footer class="end">
-  <div class="wrap">
+<footer>
+  <div class="col">
     <h2>In later parts we will cover</h2>
-    <ul>
-      <li class="next"><b>Next up — scoring real products:</b> ARS scores for popular websites and products, grouped by category, with the evidence, sources and confidence level behind each score.</li>
-      <li><b>Running an ARS audit:</b> test agents, golden question sets, and how to score fairly across products.</li>
-      <li><b>Design patterns:</b> mandates, preview APIs, undo windows, agent-aware rate limits.</li>
-      <li><b>Identity and trust:</b> how products tell good agents from bad and record whose authority an agent acted on.</li>
-      <li><b>Inside organisations:</b> turning internal knowledge (code, configs, documents, meetings) from human-only to agent-accessible.</li>
-    </ul>
-    <p><a href="/blogs/">← Back to all writing</a></p>
-    <p class="meta">Agent-Centered Design · Part 1 · December 2026</p>
+    <ol>
+      <li class="next"><b>Next up: scoring real products.</b> ARS scores for popular websites and products, grouped by category, with the evidence, sources and confidence behind each score.</li>
+      <li><b>Running an ARS audit.</b> Test agents, golden question sets, and how to score fairly.</li>
+      <li><b>Design patterns.</b> Mandates, preview APIs, undo windows, agent-aware rate limits.</li>
+      <li><b>Identity and trust.</b> Telling good agents from bad, and recording whose authority they acted on.</li>
+      <li><b>Inside organisations.</b> Making code, configs, documents and meetings agent-accessible.</li>
+    </ol>
+    <a href="/blogs/">← Back to all writing</a>
   </div>
 </footer>
 
+<script>
+  (function(){
+    var els = document.querySelectorAll('[data-reveal]');
+    if(!('IntersectionObserver' in window)){ els.forEach(function(e){ e.classList.add('play'); }); return; }
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('play'); } });
+    }, {threshold:.35});
+    els.forEach(function(e){ io.observe(e); });
+  })();
+</script>
 </body>
 </html>
