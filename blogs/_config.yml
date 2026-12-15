@@ -3,6 +3,7 @@ description: "Writing on agents, evals, LLMs, and AI platform engineering."
 author: Yeshwanth Sadum
 email: ""
 baseurl: "/blogs"
+timezone: Asia/Kolkata
 
 theme: null
 plugins:
