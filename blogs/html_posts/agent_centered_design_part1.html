@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent-Centered Design, Part 1: If an agent can't reach it, it will be forgotten</title>
+<meta name="description" content="Agent-centered design builds products with AI agents as first-class users. Part 1 introduces the Agent Readiness Score: connection, information quality, control and recovery.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#15171F; --paper:#F8F5EE; --paper-2:#FFFFFF;
+    --amber:#E2982B; --amber-deep:#B9760F; --teal:#1F8A7E; --teal-soft:#E2F0ED;
+    --slate:#5A6072; --line:#E5DECC; --line-strong:#CFC6AE; --green:#3E8E5A; --red:#B0492F;
+    --maxw:760px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:"Source Serif 4", Georgia, serif;
+    font-size:19px; line-height:1.62; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px;}
+
+  /* masthead */
+  header.masthead{background:var(--ink); color:var(--paper); padding:40px 0 52px; position:relative; overflow:hidden;}
+  .backlink{font-family:"JetBrains Mono",monospace; font-size:12px; color:#8A8DA0; text-decoration:none; letter-spacing:.06em;}
+  .backlink:hover{color:var(--amber);}
+  .eyebrow{font-family:"JetBrains Mono", monospace; font-size:12.5px; letter-spacing:.22em; text-transform:uppercase; color:var(--amber); margin:28px 0 22px;}
+  h1{font-family:"Space Grotesk", sans-serif; font-weight:700; font-size:clamp(34px,6vw,54px); line-height:1.05; letter-spacing:-.02em; margin:0 0 20px; color:#fff;}
+  h1 em{font-style:normal; color:var(--amber);}
+  .dek{font-size:clamp(18px,2.4vw,21px); color:#CDCFDA; max-width:620px; margin:0; line-height:1.5;}
+  .byline{font-family:"JetBrains Mono",monospace; font-size:12px; color:#8A8DA0; margin-top:26px; letter-spacing:.04em;}
+  /* signature: paper -> digital -> agent rail */
+  .stages{margin-top:34px; display:flex; align-items:center; gap:10px; font-family:"JetBrains Mono",monospace; font-size:11.5px; color:#8A8DA0; flex-wrap:wrap;}
+  .stages .dot{width:10px; height:10px; border-radius:50%; background:#4B4E5E; display:inline-block; margin-right:6px; vertical-align:-1px;}
+  .stages .on .dot{background:var(--amber); box-shadow:0 0 0 4px rgba(226,152,43,.2);}
+  .stages .on{color:var(--amber);}
+  .stages .bar{width:34px; height:2px; background:#3A3D4C;}
+
+  /* body */
+  main{padding:56px 0 24px;}
+  p{margin:0 0 22px;}
+  main h2{font-family:"Space Grotesk", sans-serif; font-weight:600; letter-spacing:-.015em; font-size:clamp(25px,3.4vw,32px); line-height:1.14; margin:56px 0 12px;}
+  main h3{font-family:"Space Grotesk", sans-serif; font-weight:600; font-size:21px; margin:38px 0 10px; letter-spacing:-.01em;}
+  .sectnum{font-family:"JetBrains Mono", monospace; font-size:12.5px; letter-spacing:.2em; color:var(--amber-deep); text-transform:uppercase; display:block; margin-top:8px;}
+  a{color:var(--amber-deep); text-decoration:underline; text-underline-offset:2px; text-decoration-thickness:1px;}
+  a:hover{color:var(--ink);}
+  strong{font-weight:600;}
+  .lede{font-size:21px; line-height:1.55;}
+  .lede::first-letter{font-family:"Space Grotesk",sans-serif; font-weight:700; float:left; font-size:74px; line-height:.78; padding:6px 12px 0 0; color:var(--amber-deep);}
+  .label{font-family:"Space Grotesk",sans-serif; font-weight:600; font-size:17px; margin:28px 0 10px;}
+
+  figure{margin:34px 0;}
+  .diagram{background:var(--paper-2); border:1px solid var(--line-strong); border-radius:14px; padding:20px 18px 12px;}
+  .diagram svg{width:100%; height:auto; display:block;}
+  .diagram.wide{overflow-x:auto;}
+  .diagram.wide svg{min-width:620px;}
+  figcaption{font-family:"JetBrains Mono",monospace; font-size:12px; color:var(--slate); margin-top:10px; letter-spacing:.02em;}
+  figcaption b{color:var(--amber-deep); font-weight:600;}
+
+  .callout{border-left:3px solid var(--amber); background:#FBF4E6; padding:16px 20px; border-radius:0 10px 10px 0; margin:28px 0; font-size:17px; line-height:1.55;}
+  .callout .tag{font-family:"JetBrains Mono",monospace; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--amber-deep); display:block; margin-bottom:6px;}
+  .callout.teal{border-color:var(--teal); background:var(--teal-soft);}
+  .callout.teal .tag{color:#136B61;}
+
+  .formula{background:var(--ink); color:#E8E6DF; border-radius:10px; padding:20px 22px; margin:0 0 24px; font-family:"JetBrains Mono",monospace; font-size:15px; line-height:1.8; overflow-x:auto; white-space:nowrap;}
+  .formula .k{color:var(--amber);}
+  .formula .m{color:#8FC9A0;}
+
+  ol.principles{padding-left:0; list-style:none; counter-reset:p; margin:0 0 24px;}
+  ol.principles li{counter-increment:p; position:relative; padding:0 0 16px 44px; font-size:17.5px; line-height:1.5;}
+  ol.principles li::before{content:counter(p, decimal-leading-zero); position:absolute; left:0; top:1px; font-family:"JetBrains Mono",monospace; font-size:13px; color:var(--amber-deep); font-weight:600;}
+  ol.principles li b, ul.clean li b{font-family:"Space Grotesk",sans-serif; font-weight:600; font-size:16.5px;}
+  ul.clean{list-style:none; padding:0; margin:0 0 24px;}
+  ul.clean li{position:relative; padding:0 0 14px 30px; font-size:17.5px; line-height:1.5;}
+  ul.clean li::before{content:"›"; position:absolute; left:6px; top:-1px; color:var(--amber-deep); font-family:"Space Grotesk",sans-serif; font-weight:700; font-size:20px;}
+  ul.checks{list-style:none; padding:0; margin:0 0 24px;}
+  ul.checks li{position:relative; padding:0 0 12px 34px; font-size:17.5px; line-height:1.5;}
+  ul.checks li::before{content:""; position:absolute; left:4px; top:5px; width:15px; height:15px; border:1.5px solid var(--teal); border-radius:3px;}
+
+  .tablewrap{overflow-x:auto; margin:24px 0 28px; border:1px solid var(--line-strong); border-radius:12px;}
+  table{border-collapse:collapse; width:100%; min-width:560px; font-size:14.5px; line-height:1.45; background:var(--paper-2);}
+  th,td{padding:11px 14px; text-align:left; vertical-align:top; border-bottom:1px solid var(--line);}
+  thead th{background:var(--ink); color:var(--paper); font-family:"Space Grotesk",sans-serif; font-weight:600; font-size:13.5px;}
+  tbody th{font-family:"Space Grotesk",sans-serif; font-weight:600; background:#FBF8F0; font-size:13.5px; white-space:nowrap;}
+  tbody tr:last-child td, tbody tr:last-child th{border-bottom:none;}
+  td.num, th.num{font-family:"JetBrains Mono",monospace; text-align:center; width:56px;}
+
+  footer.end{background:var(--ink); color:#BFC2CF; padding:46px 0 60px; margin-top:60px;}
+  footer.end h2{font-family:"Space Grotesk",sans-serif; color:#fff; font-size:20px; margin:0 0 16px;}
+  footer.end ul{margin:0 0 20px; padding-left:20px; font-size:16px; line-height:1.6;}
+  footer.end ul b{color:#fff; font-family:"Space Grotesk",sans-serif; font-weight:600;}
+  footer.end li.next b{color:var(--amber);}
+  footer.end a{color:var(--amber);}
+  .meta{font-family:"JetBrains Mono",monospace; font-size:11.5px; color:#7E8294; letter-spacing:.04em; margin-top:26px;}
+
+  @media (max-width:560px){
+    body{font-size:18px;}
+    .lede::first-letter{font-size:60px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <a class="backlink" href="/blogs/">← All writing</a>
+    <p class="eyebrow">Agent-centered design · Part 1</p>
+    <h1>If an agent can't reach it, it will be <em>forgotten</em></h1>
+    <p class="dek">Products have always been designed for people. The next generation has to be designed for the agents working on their behalf, and that needs a way to measure how agent-ready a product really is.</p>
+    <p class="byline">Yeshwanth Sadum · December 16, 2026</p>
+    <div class="stages" aria-hidden="true">
+      <span><i class="dot"></i>paper</span><span class="bar"></span>
+      <span><i class="dot"></i>digital</span><span class="bar"></span>
+      <span class="on"><i class="dot"></i>agent-accessible</span>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+  <p class="lede"><strong>Information that agents cannot reach will eventually be lost.</strong> It won't be deleted. It will simply stop being used, because the first reader of most information is no longer a person.</p>
+
+  <p>More and more work starts with someone asking an agent: find the policy, compare the flights, summarise last quarter's incidents, change the config. The agent answers from what it can reach. Whatever sits outside that reach does not appear in the answer, and over time people stop going to look for it.</p>
+
+  <p>We have seen this happen before. A website that search engines could not index might as well not have existed. A manual that was never scanned stayed in a cabinet until someone threw it away. Agents are the next filter, and it is a stricter one: an agent needs to read your information, and often needs to act on it too.</p>
+
+  <p><strong>Agent-centered design</strong> is the practice of building products, services and knowledge bases so that agents are first-class users. It sits beside human-centered design rather than replacing it. The people are still the ones being served; more and more often, the agent is the one doing the work for them.</p>
+
+  <span class="sectnum">01 — the arc</span>
+  <h2>From paper to agent-accessible</h2>
+
+  <p>Information has moved through three stages, and each one changed who could read it.</p>
+
+  <figure>
+    <div class="diagram">
+      <svg viewBox="0 0 760 172" role="img" aria-label="Each step widens who can use information: paper, then digitalisation, then agent-accessible." font-family="Space Grotesk, sans-serif" font-size="12">
+        <defs><marker id="arc-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5A6072"/></marker></defs>
+        <text x="24" y="26" font-size="15" font-weight="600" fill="#15171F">Each step widens who can use information</text>
+        <g fill="none" stroke="#5A6072" stroke-width="1.25"><path d="M234 102H266" marker-end="url(#arc-arrow)"/><path d="M476 102H508" marker-end="url(#arc-arrow)"/></g>
+        <rect x="24" y="48" width="210" height="108" rx="8" fill="none" stroke="#CFC6AE" stroke-width="1.25"/>
+        <text x="38" y="76" font-size="15" font-weight="600" fill="#15171F">1. Paper</text>
+        <text x="38" y="102" fill="#15171F">Reader: a person at a desk</text>
+        <text x="38" y="120" fill="#15171F">Unlocked: a lasting record</text>
+        <text x="38" y="138" fill="#5A6072">Lost when: never scanned</text>
+        <rect x="266" y="48" width="210" height="108" rx="8" fill="none" stroke="#CFC6AE" stroke-width="1.25"/>
+        <text x="280" y="76" font-size="15" font-weight="600" fill="#15171F">2. Digitalisation</text>
+        <text x="280" y="102" fill="#15171F">Reader: a person at a screen</text>
+        <text x="280" y="120" fill="#15171F">Unlocked: search and sharing</text>
+        <text x="280" y="138" fill="#5A6072">Lost when: nobody opens it</text>
+        <rect x="508" y="48" width="210" height="108" rx="8" fill="#E2982B" fill-opacity="0.12" stroke="#E2982B" stroke-width="2"/>
+        <text x="522" y="76" font-size="15" font-weight="600" fill="#15171F">3. Agent-accessible</text>
+        <text x="522" y="102" fill="#15171F">Reader: an agent for a person</text>
+        <text x="522" y="120" fill="#15171F">Unlocked: action at scale</text>
+        <text x="522" y="138" fill="#5A6072">Lost when: out of agent reach</text>
+      </svg>
+    </div>
+    <figcaption><b>Fig. 1</b> — paper → digitalisation → agent-accessible</figcaption>
+  </figure>
+
+  <p>Each step made information useful to more people, and each left behind whatever didn't make the move. Paper records that were never scanned have mostly dropped out of working memory. Digital content that agents cannot reach is next.</p>
+
+  <p>The third step is different in kind. Digitalisation changed the <em>format</em>; agent accessibility changes the <em>reader</em>. An agent does not browse, skim or ask a colleague. It reaches what it can, trusts what it finds and acts on it, often on someone else's behalf.</p>
+
+  <span class="sectnum">02 — principles</span>
+  <h2>What agent-centered design is</h2>
+
+  <p>Agent-centered design treats an AI agent as a user with its own needs: a way in, information it can trust, clear permission to act, and a safety net when it gets things wrong. Six principles follow from that.</p>
+
+  <ol class="principles">
+    <li><b>Design for two readers.</b> Every screen, document and record has a human reader and an agent reader. Neither should have to scrape what the other was given.</li>
+    <li><b>Expose capabilities, not just screens.</b> "Search flights", "hold a seat", "cancel booking" should exist as callable actions with typed inputs. They should not only be buttons on a page.</li>
+    <li><b>Meaning travels with the data.</b> Schema, units, source, owner and last-updated date are part of the information. They are not optional extras.</li>
+    <li><b>Delegation is graded, not all-or-nothing.</b> Users should be able to give an agent a little power (read only) or a lot (book under ₹20,000), with scopes and limits they understand.</li>
+    <li><b>Every agent action can be checked, confirmed or undone.</b> The more power an agent holds, the stronger the confirmation, audit and rollback have to be.</li>
+    <li><b>Readiness is measured, not claimed.</b> "We have an API" is not a score. A product's agent-readiness should be scored, compared and improved like accessibility or performance.</li>
+  </ol>
+
+  <h3>What it is not</h3>
+  <ul class="clean">
+    <li><b>Not removing the UI.</b> People still need to see, verify and override. The interface for people becomes the place to review what agents did.</li>
+    <li><b>Not a chatbot bolted on.</b> A chat widget on your site is your agent. Agent-centered design is about letting <em>the user's</em> agent in.</li>
+    <li><b>Not unlimited access.</b> Good agent-centered products often say <em>no</em> to agents more precisely than today's products, because they can tell agents and people apart and scope each one.</li>
+  </ul>
+
+  <span class="sectnum">03 — the measure</span>
+  <h2>The Agent Readiness Score</h2>
+
+  <p>The Agent Readiness Score (ARS) rates a product, website or knowledge source from 0 to 100. It is built from four core metrics, each scored on the same five-level scale. Three supporting metrics are reported beside it.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th class="num">Level</th><th>Name</th><th>What it means across every metric</th></tr></thead>
+    <tbody>
+      <tr><td class="num">0</td><th>Invisible</th><td>The agent cannot reach, read or act on it at all.</td></tr>
+      <tr><td class="num">1</td><th>Tolerated</th><td>Possible only by imitating a human: scraping pages, clicking through UIs, parsing PDFs.</td></tr>
+      <tr><td class="num">2</td><th>Supported</th><td>A documented, stable machine interface exists, but it was designed for developers, not agents.</td></tr>
+      <tr><td class="num">3</td><th>Native</th><td>Built for agents: structured, self-describing, scoped, with agent-specific identity and limits.</td></tr>
+      <tr><td class="num">4</td><th>Agent-first</th><td>Agent workflows are designed in from the start, and the product is tested against real agents.</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>Each core metric has a weight that reflects how much it limits real-world agent use.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Core metric</th><th>Question it answers</th><th class="num">Weight</th></tr></thead>
+    <tbody>
+      <tr><th>Ease of connection (C)</th><td>Can an agent get in?</td><td class="num">25</td></tr>
+      <tr><th>Quality of information (Q)</th><td>Can the agent trust what it finds?</td><td class="num">30</td></tr>
+      <tr><th>Control given to the agent (A)</th><td>What is the agent allowed to do?</td><td class="num">20</td></tr>
+      <tr><th>Human in the loop and recovery (R)</th><td>What happens when the agent is wrong?</td><td class="num">25</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="formula"><span class="k">ARS</span> = 25 · <span class="m">C</span>/4 + 30 · <span class="m">Q</span>/4 + 20 · <span class="m">min(A, R+1)</span>/4 + 25 · <span class="m">R</span>/4</div>
+
+  <div class="callout"><span class="tag">The safety cap</span>Control only counts up to one level above Recovery. A site that lets agents spend money but cannot undo a wrong purchase scores no better than one that lets agents do less. This stops a product from scoring well by granting power it cannot safely back up.</div>
+
+  <p><strong>Reading the total.</strong> 0–24 is <em>invisible</em>: agents route around you. 25–49 is <em>reachable</em>: agents can get in, but slowly and with mistakes. 50–74 is <em>usable</em>: agents work with you reliably for routine tasks. 75–100 is <em>agent-first</em>: agents can be trusted to work on the user's behalf.</p>
+
+  <span class="sectnum">04 — metric one</span>
+  <h2>Ease of connection (C)</h2>
+
+  <p>Ease of connection measures how cheaply and reliably an agent can get into your product. It is not enough to have "an API somewhere". The agent also needs a way to authenticate on a user's behalf, a description of what it can call, and nothing in the way that treats it as an attacker.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th class="num">Level</th><th>What it looks like</th></tr></thead>
+    <tbody>
+      <tr><td class="num">0</td><td>Paper, scanned images, phone-only, or a site that blocks automated access outright.</td></tr>
+      <tr><td class="num">1</td><td>Only the human UI. Agents must scrape HTML or drive a browser. Login is a shared username and password.</td></tr>
+      <tr><td class="num">2</td><td>A documented public API or bulk export (REST, GraphQL, CSV). API keys exist, but are tied to developers, not end users.</td></tr>
+      <tr><td class="num">3</td><td>An MCP server or equivalent agent interface with described tools, OAuth with scopes, and a clear policy that allows agents.</td></tr>
+      <tr><td class="num">4</td><td>Discoverable without human setup: listed in registries, self-describing, with full feature parity and agent-specific rate limits.</td></tr>
+    </tbody>
+  </table></div>
+
+  <p class="label">What to measure</p>
+  <ul class="clean">
+    <li><b>Feature parity ratio:</b> machine-reachable actions ÷ actions available to a human in the UI. Below 50% means agents will keep falling back to scraping.</li>
+    <li><b>Time to first successful call:</b> how long a fresh agent, given only public docs, takes to complete one real task. Minutes is good; "needs a sales call" is level 1.</li>
+    <li><b>Delegated authentication:</b> can a user grant an agent access without handing over their password? Yes or no.</li>
+    <li><b>Bot posture:</b> does the product tell legitimate agents apart from abuse, or block everything that isn't a browser?</li>
+    <li><b>Machine-readable surface:</b> structured data on public pages (schema.org, sitemaps, an llms.txt-style index) so agents that do read pages read them correctly.</li>
+  </ul>
+
+  <p><strong>The common failure</strong> is an API that covers 20% of the product, built for one partner years ago. Agents hit the gap on the first non-trivial task and fall back to the browser.</p>
+
+  <span class="sectnum">05 — metric two</span>
+  <h2>Quality of information (Q)</h2>
+
+  <p>Quality of information measures whether an agent that reaches your data can understand it, trust it and use it correctly. It carries the most weight because a connected agent with bad information is worse than no agent. It acts confidently on the wrong thing.</p>
+
+  <p>A person can tolerate a stale wiki page because they know the team, notice the date and ask around. An agent usually cannot. Whatever context lives only in people's heads is missing for the agent.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Dimension</th><th>The agent needs</th><th>Failure looks like</th></tr></thead>
+    <tbody>
+      <tr><th>Structure</th><td>Typed fields, tables, schemas</td><td>Prices inside images, rules inside scanned PDFs</td></tr>
+      <tr><th>Freshness</th><td>A last-updated date on every item</td><td>A 2021 policy served as if it were current</td></tr>
+      <tr><th>Provenance</th><td>Source, owner and status (draft, approved)</td><td>Can't tell an official answer from a forum post</td></tr>
+      <tr><th>Consistency</th><td>One source of truth, or explicit precedence</td><td>Two pages give two refund windows</td></tr>
+      <tr><th>Context</th><td>Units, definitions, scope, the "why"</td><td>"Limit: 500" with no unit or scope</td></tr>
+      <tr><th>Addressability</th><td>Stable IDs and links to each section or record</td><td>The agent can only cite "the 80-page handbook"</td></tr>
+      <tr><th>Completeness</th><td>Coverage of the questions users really ask</td><td>Edge cases live only in support tickets</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th class="num">Level</th><th>What it looks like</th></tr></thead>
+    <tbody>
+      <tr><td class="num">0</td><td>Unstructured, undated, unowned. Mostly images, scans or tribal knowledge.</td></tr>
+      <tr><td class="num">1</td><td>Digital text, but free-form, duplicated and often stale.</td></tr>
+      <tr><td class="num">2</td><td>Mostly structured, with dates and owners on key content. Some contradictions remain.</td></tr>
+      <tr><td class="num">3</td><td>Schema-backed, versioned, single source of truth, with provenance on every record.</td></tr>
+      <tr><td class="num">4</td><td>Also continuously checked: agents answer a test set from your sources, and failures are fixed at the source.</td></tr>
+    </tbody>
+  </table></div>
+
+  <p class="label">What to measure</p>
+  <ul class="clean">
+    <li><b>Answerability:</b> the share of a set of 50–200 real user questions that an agent answers correctly using only your sources. This is the headline number.</li>
+    <li><b>Structured share:</b> % of key facts held in typed fields rather than prose or images.</li>
+    <li><b>Freshness and provenance coverage:</b> % of items with a last-updated date and a named owner.</li>
+    <li><b>Contradiction rate:</b> % of sampled facts where two of your own sources disagree.</li>
+  </ul>
+
+  <span class="sectnum">06 — metric three</span>
+  <h2>Control given to the agent (A)</h2>
+
+  <p>Control measures how much an agent may <em>do</em>, not just see, and how precisely the user can shape that power. Booking a flight is the classic test. Can the user's agent go from "find me something to Bengaluru on Friday under ₹8,000" to a confirmed ticket, inside limits the user set?</p>
+
+  <p>Control should be granted as a <strong>mandate</strong>: a scoped, time-bound, revocable permission. "Book economy flights on these routes, up to ₹8,000 each, until 31 December" is a mandate. "Here's my password" is not.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th class="num">Level</th><th>What the agent can do</th><th>Flight example</th></tr></thead>
+    <tbody>
+      <tr><td class="num">0</td><td>Nothing, not even read</td><td>Fares visible only in an app that blocks automation</td></tr>
+      <tr><td class="num">1</td><td>Read: search, compare, check status</td><td>Agent lists options; the user books by hand</td></tr>
+      <tr><td class="num">2</td><td>Prepare: fill carts, draft, hold</td><td>Agent holds a seat; the user pays on the site</td></tr>
+      <tr><td class="num">3</td><td>Act inside a mandate the user set</td><td>Agent books and pays within a fare cap, using a delegated payment token</td></tr>
+      <tr><td class="num">4</td><td>Full lifecycle with fine-grained, revocable mandates</td><td>Agent books, changes, cancels and claims refunds, each logged against the mandate</td></tr>
+    </tbody>
+  </table></div>
+
+  <p class="label">What to measure</p>
+  <ul class="clean">
+    <li><b>End-to-end action coverage:</b> % of important write actions (buy, change, cancel, submit) that an agent can finish without a human touching the UI.</li>
+    <li><b>Mandate granularity:</b> how many independent limits a user can set. Examples: amount, category, counterparty, time window, frequency.</li>
+    <li><b>Agent attribution:</b> % of actions recorded with both the agent's identity and the person it acted for.</li>
+    <li><b>Revocation time:</b> how long it takes a user to cut off an agent everywhere. Seconds, from one place, is the goal.</li>
+  </ul>
+
+  <p>Remember the safety cap. Control counts toward the score only up to one level above Recovery. Power without a way back is a liability, not a feature.</p>
+
+  <span class="sectnum">07 — metric four</span>
+  <h2>Human in the loop and disaster recovery (R)</h2>
+
+  <p>Recovery measures what happens when an agent is wrong, and agents will be wrong. A product is safe for agents when mistakes are caught before they matter, contained when they slip through, and reversible afterwards. This metric is what makes higher Control safe to grant.</p>
+
+  <p>Human in the loop is not the same as "ask the human every time". Confirming every click trains people to tap <em>yes</em> without reading. Good design matches the checkpoint to the risk.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Risk of the action</th><th>Checkpoint</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><th>Low and reversible</th><td>Act, then log</td><td>Save a search, add to cart</td></tr>
+      <tr><th>Medium or costly</th><td>Act, notify, allow undo within a window</td><td>Book a refundable fare, with a 24-hour free cancel</td></tr>
+      <tr><th>High or irreversible</th><td>Preview, then explicit human approval</td><td>Non-refundable fare, wire transfer, deleting records</td></tr>
+    </tbody>
+  </table></div>
+
+  <p class="label">The five parts of recovery</p>
+  <ol class="principles">
+    <li><b>Preview:</b> a dry run that shows the exact outcome (price, side effects, what changes) before anything is committed.</li>
+    <li><b>Proportionate approval:</b> checkpoints tiered by risk, as above, with a plain-language summary the human can actually check.</li>
+    <li><b>Containment:</b> limits on blast radius (money per day, actions per hour) and circuit breakers that pause an agent acting abnormally.</li>
+    <li><b>Reversibility:</b> undo windows, cancellations, soft deletes, version history and compensating actions for what cannot be undone.</li>
+    <li><b>Audit and hand-off:</b> a full record of who acted for whom, what, when and the stated intent. Plus a path to a human who sees that record.</li>
+  </ol>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th class="num">Level</th><th>What it looks like</th></tr></thead>
+    <tbody>
+      <tr><td class="num">0</td><td>No log of agent actions, no undo. Errors are found by the customer.</td></tr>
+      <tr><td class="num">1</td><td>Generic logs and the normal support process. Recovery is manual and slow.</td></tr>
+      <tr><td class="num">2</td><td>Confirmation for payments; cancellation and refund exist but are designed for humans.</td></tr>
+      <tr><td class="num">3</td><td>Risk-tiered checkpoints, previews, undo windows and agent-attributed audit trails.</td></tr>
+      <tr><td class="num">4</td><td>Also blast-radius limits, automatic circuit breakers, tested rollback, and drills for agent-caused incidents.</td></tr>
+    </tbody>
+  </table></div>
+
+  <p class="label">What to measure</p>
+  <ul class="clean">
+    <li><b>Reversibility coverage:</b> % of agent-reachable write actions that can be undone or compensated.</li>
+    <li><b>Time to recover:</b> median time from an agent mistake to the user being made whole.</li>
+    <li><b>Approval precision:</b> % of human approvals that are for high-risk actions. Low precision means fatigue and rubber-stamping.</li>
+    <li><b>Audit completeness:</b> % of agent actions with actor, principal, intent and outcome recorded.</li>
+  </ul>
+
+  <span class="sectnum">08 — beyond the score</span>
+  <h2>Supporting metrics</h2>
+
+  <p>Three more dimensions shape agent readiness but don't fit neatly into the core score. Report them beside the ARS as flags, not points.</p>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>Supporting metric</th><th>Question</th><th>Signals to check</th></tr></thead>
+    <tbody>
+      <tr><th>Discoverability</th><td>Will an agent know you exist and what you offer?</td><td>Listed in agent and tool registries; capabilities described in plain language; public pages carry structured data</td></tr>
+      <tr><th>Identity and trust</th><td>Can you tell which agent is acting, for whom, and whether to trust it?</td><td>Verifiable agent identity; per-agent consent screens; privacy controls on what agents can see</td></tr>
+      <tr><th>Agent economics</th><td>Is working through an agent viable for both sides?</td><td>Same prices and availability for agent and human channels; rate limits sized for agents; cost per completed task</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>Identity and trust deserves special attention. Most of the risk in Metrics 3 and 4 comes from not knowing <em>which</em> agent did something and on <em>whose</em> authority. Part 2 will treat it in depth.</p>
+
+  <span class="sectnum">09 — worked example</span>
+  <h2>Three airlines, one task</h2>
+
+  <p>The same agent task gets very different results depending on the airline: "Book me a flight to Bengaluru on Friday under ₹8,000, aisle seat." The three airlines below are illustrative, not real companies.</p>
+
+  <figure>
+    <div class="diagram wide">
+      <svg viewBox="0 0 760 372" role="img" aria-label="Only Airline B reaches agent-first; the safety cap costs Airline C 10 points. Airline A scores 32.5, Airline C 57.5, Airline B 80." font-family="Space Grotesk, sans-serif" font-size="12">
+        <text x="24" y="28" font-size="15" font-weight="600" fill="#15171F">Only Airline B reaches agent-first; the safety cap costs Airline C 10 points</text>
+        <text x="24" y="48" font-size="11.5" fill="#5A6072">Bars show points, not levels: each segment = level ÷ 4 × that metric's weight (25, 30, 20, 25)</text>
+        <!-- band labels -->
+        <g font-size="11.5" fill="#5A6072" text-anchor="middle">
+          <text x="104" y="86">Invisible</text><text x="264" y="86">Reachable</text><text x="424" y="86">Usable</text><text x="584" y="86">Agent-first</text>
+        </g>
+        <!-- band lines per row -->
+        <g stroke="#B9B2A0" stroke-dasharray="3 4">
+          <line x1="184" x2="184" y1="116" y2="156"/><line x1="344" x2="344" y1="116" y2="156"/><line x1="504" x2="504" y1="116" y2="156"/>
+          <line x1="184" x2="184" y1="188" y2="228"/><line x1="344" x2="344" y1="188" y2="228"/><line x1="504" x2="504" y1="188" y2="228"/>
+          <line x1="184" x2="184" y1="260" y2="300"/><line x1="344" x2="344" y1="260" y2="300"/><line x1="504" x2="504" y1="260" y2="300"/>
+        </g>
+        <g stroke="#5A6072"><line x1="24" x2="24" y1="118" y2="154"/><line x1="24" x2="24" y1="190" y2="226"/><line x1="24" x2="24" y1="262" y2="298"/></g>
+        <g font-size="11.5" fill="#5A6072" text-anchor="middle" font-family="JetBrains Mono, monospace">
+          <text x="24" y="322">0</text><text x="184" y="322">25</text><text x="344" y="322">50</text><text x="504" y="322">75</text><text x="664" y="322">100</text>
+        </g>
+
+        <!-- Airline A: C1 Q2 A1 R1 -->
+        <text x="24" y="112" font-size="13" fill="#15171F"><tspan font-weight="600">Airline A: legacy website</tspan><tspan fill="#5A6072" font-size="11.5">   Levels: C 1, Q 2, A 1, R 1</tspan></text>
+        <rect x="24" y="122" width="40" height="28" fill="#1F8A7E" fill-opacity="0.3"><title>Connection 1/4 = 6.25 points</title></rect>
+        <rect x="64" y="122" width="96" height="28" fill="#E2982B" fill-opacity="0.35"><title>Information 2/4 = 15 points</title></rect>
+        <rect x="160" y="122" width="32" height="28" fill="#5B6BB5" fill-opacity="0.3"><title>Control 1/4 = 5 points</title></rect>
+        <rect x="192" y="122" width="40" height="28" fill="#3E8E5A" fill-opacity="0.3"><title>Recovery 1/4 = 6.25 points</title></rect>
+        <g font-size="11.5" fill="#15171F" text-anchor="middle"><text x="44" y="140">6.3</text><text x="112" y="140">15</text><text x="176" y="140">5</text><text x="212" y="140">6.3</text></g>
+        <text x="242" y="141" font-size="14" font-weight="700" fill="#15171F">32.5</text>
+
+        <!-- Airline C: C3 Q3 A4 R1 -->
+        <text x="24" y="184" font-size="13" fill="#15171F"><tspan font-weight="600">Airline C: powerful, no safety net</tspan><tspan fill="#5A6072" font-size="11.5">   Levels: C 3, Q 3, A 4, R 1</tspan></text>
+        <rect x="24" y="194" width="120" height="28" fill="#1F8A7E" fill-opacity="0.3"><title>Connection 3/4 = 18.75 points</title></rect>
+        <rect x="144" y="194" width="144" height="28" fill="#E2982B" fill-opacity="0.35"><title>Information 3/4 = 22.5 points</title></rect>
+        <rect x="288" y="194" width="64" height="28" fill="#5B6BB5" fill-opacity="0.3"><title>Control 4/4, counted as 2/4 by the safety cap = 10 points</title></rect>
+        <rect x="352" y="194" width="40" height="28" fill="#3E8E5A" fill-opacity="0.3"><title>Recovery 1/4 = 6.25 points</title></rect>
+        <rect x="392" y="194" width="64" height="28" fill="none" stroke="#B0492F" stroke-width="1.25" stroke-dasharray="4 3"><title>10 points lost to the safety cap</title></rect>
+        <g font-size="11.5" fill="#15171F" text-anchor="middle"><text x="84" y="212">18.8</text><text x="216" y="212">22.5</text><text x="320" y="212">10</text><text x="372" y="212">6.3</text><text x="424" y="212" fill="#B0492F">−10</text></g>
+        <text x="466" y="213" font-size="14" font-weight="700" fill="#15171F">57.5</text>
+
+        <!-- Airline B: C3 Q3 A4 R3 -->
+        <text x="24" y="256" font-size="13" fill="#15171F"><tspan font-weight="600">Airline B: agent-ready</tspan><tspan fill="#5A6072" font-size="11.5">   Levels: C 3, Q 3, A 4, R 3</tspan></text>
+        <rect x="24" y="266" width="120" height="28" fill="#1F8A7E" fill-opacity="0.3"><title>Connection 3/4 = 18.75 points</title></rect>
+        <rect x="144" y="266" width="144" height="28" fill="#E2982B" fill-opacity="0.35"><title>Information 3/4 = 22.5 points</title></rect>
+        <rect x="288" y="266" width="128" height="28" fill="#5B6BB5" fill-opacity="0.3"><title>Control 4/4 = 20 points</title></rect>
+        <rect x="416" y="266" width="120" height="28" fill="#3E8E5A" fill-opacity="0.3"><title>Recovery 3/4 = 18.75 points</title></rect>
+        <g font-size="11.5" fill="#15171F" text-anchor="middle"><text x="84" y="284">18.8</text><text x="216" y="284">22.5</text><text x="352" y="284">20</text><text x="476" y="284">18.8</text></g>
+        <text x="546" y="285" font-size="14" font-weight="700" fill="#15171F">80</text>
+
+        <!-- legend -->
+        <g font-size="11.5" fill="#15171F">
+          <rect x="24" y="343" width="12" height="12" rx="2" fill="#1F8A7E" fill-opacity="0.3"/><text x="42" y="353">C · Connection</text>
+          <rect x="144" y="343" width="12" height="12" rx="2" fill="#E2982B" fill-opacity="0.35"/><text x="162" y="353">Q · Information</text>
+          <rect x="264" y="343" width="12" height="12" rx="2" fill="#5B6BB5" fill-opacity="0.3"/><text x="282" y="353">A · Control</text>
+          <rect x="384" y="343" width="12" height="12" rx="2" fill="#3E8E5A" fill-opacity="0.3"/><text x="402" y="353">R · Recovery</text>
+          <rect x="504" y="343" width="12" height="12" rx="2" fill="none" stroke="#B0492F" stroke-width="1.25" stroke-dasharray="3 2"/><text x="522" y="353">Lost to the safety cap</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption><b>Fig. 2</b> — illustrative scores for three fictional airlines · C, Q, A, R each 0–4, weighted 25/30/20/25</figcaption>
+  </figure>
+
+  <p><strong>How to read the chart.</strong> Each metric is rated as a level from 0 to 4, shown beside each airline's name. The bars show the points each level earns: level ÷ 4 × the metric's weight. For example, Airline B's Control is level 4 of 4, so it earns all 20 of Control's points. Airline A's Quality is level 2 of 4, so it earns 15 of Quality's 30 points.</p>
+
+  <p><strong>Airline A</strong> has fares on its pages, but the agent has to drive a browser through pop-ups and a CAPTCHA. Baggage rules live in a PDF. The agent can show options; the user still books by hand.</p>
+
+  <p><strong>Airline C</strong> has an MCP server, structured fares and lets agents pay. But a wrong booking can only be fixed by calling support. The safety cap counts its Control as 2, not 4, so it scores 57.5 instead of 67.5.</p>
+
+  <p><strong>Airline B</strong> offers the same access and power. It adds a fare-cap mandate, a preview before payment, a 24-hour free cancel for agent bookings and an audit trail the user can see. The agent finishes the task, and the user can trust it to do so again.</p>
+
+  <div class="callout teal"><span class="tag">The takeaway</span>The gap between A and B decides who the agent books with. As more people search and book through agents, Airline A doesn't lose a ranking position. It drops out of the answer.</div>
+
+  <span class="sectnum">10 — closing</span>
+  <h2>From storage to use</h2>
+
+  <p>The move from paper to digital was about <strong>storage</strong>. The move to agent-accessible is about <strong>use</strong>. Information that agents can reach, trust, act on and recover from will compound in value. Everything else will slowly fade from view.</p>
+
+  <p>Agent-centered design gives teams a way to make that shift on purpose. Measure all four core metrics, respect the safety cap, and improve the lowest score first.</p>
+
+  <p class="label">A self-check for any product</p>
+  <ul class="checks">
+    <li>Can a user's agent sign in without the user's password?</li>
+    <li>Can an agent do at least half of what a human can do in the UI?</li>
+    <li>Does every key fact have a date, an owner and a single source of truth?</li>
+    <li>Can a user give an agent a limited, revocable mandate?</li>
+    <li>Is every agent action logged with who it acted for?</li>
+    <li>Can a wrong agent action be undone without calling support?</li>
+  </ul>
+
+</div>
+</main>
+
+<footer class="end">
+  <div class="wrap">
+    <h2>In later parts we will cover</h2>
+    <ul>
+      <li class="next"><b>Next up — scoring real products:</b> ARS scores for popular websites and products, grouped by category, with the evidence, sources and confidence level behind each score.</li>
+      <li><b>Running an ARS audit:</b> test agents, golden question sets, and how to score fairly across products.</li>
+      <li><b>Design patterns:</b> mandates, preview APIs, undo windows, agent-aware rate limits.</li>
+      <li><b>Identity and trust:</b> how products tell good agents from bad and record whose authority an agent acted on.</li>
+      <li><b>Inside organisations:</b> turning internal knowledge (code, configs, documents, meetings) from human-only to agent-accessible.</li>
+    </ul>
+    <p><a href="/blogs/">← Back to all writing</a></p>
+    <p class="meta">Agent-Centered Design · Part 1 · December 2026</p>
+  </div>
+</footer>
+
+</body>
+</html>
