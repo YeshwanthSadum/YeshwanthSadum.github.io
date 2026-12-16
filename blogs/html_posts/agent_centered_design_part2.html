@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent-Centered Design, Part 2</title>
+<meta name="description" content="We scored ten booking platforms, from IRCTC to Airbnb, with the Agent Readiness Score. None is agent-first. A worked example shows how to score your own product.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --page:#F3F5F7; --panel:#FFFFFF; --ink:#0F1724; --graphite:#5B6472; --rule:#D5DBE2;
+    --agent:#2A44E8; --agent-2:#8C9BF4; --agent-3:#BCC5F8; --agent-4:#E1E5FB; --wash:#EEF0FD;
+    --loss:#D2362B;
+    --col:680px; --wide:960px;
+    --sans:"Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+    --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0; background:var(--page); color:var(--ink); font-family:var(--sans); font-size:18px; line-height:1.6; -webkit-font-smoothing:antialiased; overflow-x:hidden;}
+  a{color:var(--agent); text-underline-offset:3px;}
+  a:focus-visible{outline:2px solid var(--agent); outline-offset:3px; border-radius:2px;}
+  .col{max-width:var(--col); margin-left:auto; margin-right:auto; padding-left:24px; padding-right:24px;}
+  .wide{max-width:var(--wide); margin-left:auto; margin-right:auto; padding-left:24px; padding-right:24px;}
+  p{margin:0 0 18px; max-width:64ch;}
+  strong{font-weight:600;}
+
+  /* hero */
+  .top{padding:28px 0 0;}
+  .back{font-size:14px; color:var(--graphite); text-decoration:none;}
+  .back:hover{color:var(--agent);}
+  h1{font-size:clamp(46px, 9.4vw, 104px); line-height:.94; letter-spacing:-.035em; font-weight:600; margin:56px 0 14px;}
+  .machine{font-family:var(--mono); font-size:14px; color:var(--agent); margin:0 0 26px; word-break:break-word;}
+  .dek{font-size:clamp(20px, 2.6vw, 25px); line-height:1.35; letter-spacing:-.01em; max-width:30ch; margin:0 0 14px;}
+  .byline{font-size:14px; color:var(--graphite); margin:0;}
+
+  /* sections */
+  section{padding-top:80px;}
+  .intro{padding-top:36px;}
+  h2{font-size:clamp(28px, 4vw, 38px); line-height:1.08; letter-spacing:-.025em; font-weight:600; margin:0 0 14px;}
+  h3{font-size:19px; font-weight:600; letter-spacing:-.01em; margin:34px 0 10px;}
+  .lead{font-size:20px; line-height:1.5;}
+  figure{margin:24px 0;}
+  .panel{background:var(--panel); border:1px solid var(--rule); border-radius:16px; padding:22px;}
+  figcaption{font-size:14px; color:var(--graphite); margin-top:10px; max-width:64ch;}
+  .mini{font-size:14px; color:var(--graphite); margin:0 0 10px;}
+  .ch{margin:0 0 2px; font-size:17px; font-weight:600;}
+  .badge{flex:none; width:52px; height:52px; border-radius:12px; background:var(--agent); color:#fff; display:grid; place-items:center; font-size:26px; font-weight:600;}
+  .badge.sm{width:26px; height:26px; border-radius:7px; font-size:14px;}
+
+  /* score chart (as in Part 1) */
+  .chart .zones, .chart .axis, .cout .axis{display:flex; font-size:12.5px; color:var(--graphite);}
+  .chart .zones span{flex:1; text-align:center;}
+  .chart .axis, .cout .axis{justify-content:space-between; margin-top:6px; font-variant-numeric:tabular-nums;}
+  .arow{margin-top:16px;}
+  .ahead{display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; margin-bottom:6px;}
+  .ahead b{font-size:15px;}
+  .ahead .lv{font-size:13px; color:var(--graphite);}
+  .ahead .tot{margin-left:auto; font-size:18px; font-weight:600; font-variant-numeric:tabular-nums;}
+  .track{position:relative; height:28px; border-radius:4px; background:
+      linear-gradient(90deg, transparent calc(25% - 1px), var(--rule) calc(25% - 1px), var(--rule) 25%, transparent 25%, transparent calc(50% - 1px), var(--rule) calc(50% - 1px), var(--rule) 50%, transparent 50%, transparent calc(75% - 1px), var(--rule) calc(75% - 1px), var(--rule) 75%, transparent 75%), var(--page);}
+  .fill{display:flex; height:100%; transform-origin:left center;}
+  .fill i{font-style:normal; font-size:12px; display:grid; place-items:center; height:100%; overflow:hidden; white-space:nowrap; transition:width .35s ease;}
+  .fill .c{background:var(--agent); color:#fff;} .fill .q{background:var(--agent-2);} .fill .a{background:var(--agent-3);} .fill .r{background:var(--agent-4);}
+  .fill .x{border:1.5px dashed var(--loss); color:var(--loss); background:transparent;}
+  .js .chart .fill{transform:scaleX(0);}
+  .js .play .chart .fill, .js .chart.play .fill{animation:grow 1s cubic-bezier(.3,.7,.2,1) both;}
+  .js .play .chart .arow:nth-of-type(n+3) .fill{animation-delay:.12s;}
+  .js .play .chart .arow:nth-of-type(n+6) .fill{animation-delay:.24s;}
+  .js .play .chart .arow:nth-of-type(n+9) .fill{animation-delay:.36s;}
+  @keyframes grow{to{transform:scaleX(1);}}
+  .legend{display:flex; flex-wrap:wrap; gap:6px 18px; font-size:13px; margin-top:16px;}
+  .legend i{display:inline-block; width:12px; height:12px; border-radius:2px; margin-right:6px; vertical-align:-1px;}
+
+  /* tiles */
+  .tiles{display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:8px 0 0;}
+  .tile{background:var(--panel); border:1px solid var(--rule); border-top:4px solid var(--agent); border-radius:12px; padding:14px 16px;}
+  .tile b{display:block; font-size:36px; line-height:1.05; letter-spacing:-.02em; font-weight:600; color:var(--agent); font-variant-numeric:tabular-nums;}
+  .tile span{display:block; font-size:14.5px; line-height:1.35; margin-top:6px;}
+
+  /* heat grid */
+  .heat{display:grid; gap:5px;}
+  .hg-head, .hg-row{display:grid; grid-template-columns:minmax(0,1fr) repeat(4, 56px); gap:5px; align-items:center;}
+  .hg-head span{text-align:center; font-weight:600; color:var(--agent); font-size:15px;}
+  .hg-row b{font-size:15px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .hg-row span, .hg-key span{height:34px; border-radius:6px; display:grid; place-items:center; font-weight:600; font-size:15px; font-variant-numeric:tabular-nums;}
+  .l0{background:var(--panel); border:1.5px dashed var(--rule); color:var(--graphite);}
+  .l1{background:var(--wash);}
+  .l2{background:var(--agent-3);}
+  .l3{background:var(--agent-2);}
+  .l4{background:var(--agent); color:#fff;}
+  .hg-key{display:flex; gap:5px; align-items:center; margin-top:10px;}
+  .hg-key span{width:34px; height:26px; font-size:13px;}
+  .hg-key em{font-style:normal; font-size:13px; color:var(--graphite); margin-left:6px;}
+
+  /* journey */
+  .jrow{display:grid; grid-template-columns:250px 1fr; gap:14px; align-items:center; padding:14px 0; border-top:1px solid var(--rule);}
+  .jrow:first-of-type{border-top:none; padding-top:4px;}
+  .jlab b{display:block; font-size:15px; line-height:1.3;}
+  .jlab span{display:block; font-size:13.5px; color:var(--graphite); line-height:1.35; margin-top:2px;}
+  .jcells{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:5px;}
+  .jcells span{min-height:48px; border-radius:8px; display:grid; place-items:center; text-align:center; font-size:12.5px; line-height:1.2; padding:6px 4px;}
+  .st-on{background:var(--agent); color:#fff;}
+  .st-scr{background:var(--panel); border:1.5px dashed var(--agent-2);}
+  .st-off{background:var(--page); border:1px solid var(--rule); color:var(--graphite);}
+
+  /* findings */
+  ol.finds{list-style:none; padding:0; margin:24px 0 0; display:grid; gap:12px; counter-reset:f;}
+  ol.finds li{background:var(--panel); border:1px solid var(--rule); border-radius:14px; padding:18px 20px 18px 64px; position:relative; counter-increment:f;}
+  ol.finds li::before{content:counter(f); position:absolute; left:18px; top:18px; width:30px; height:30px; border-radius:50%; background:var(--agent); color:#fff; display:grid; place-items:center; font-weight:600; font-size:15px;}
+  ol.finds b{display:block; font-size:17px; line-height:1.3; margin-bottom:4px;}
+  ol.finds span{display:block; font-size:15.5px; line-height:1.5; color:var(--graphite);}
+
+  /* method */
+  dl.measures{display:grid; grid-template-columns:repeat(2, 1fr); gap:10px 28px; margin:22px 0 0;}
+  dl.measures div{border-top:2px solid var(--rule); padding-top:10px;}
+  dl.measures div.head{border-top-color:var(--agent);}
+  dl.measures dt{font-weight:600; font-size:15.5px;}
+  dl.measures dd{margin:2px 0 0; font-size:14.5px; color:var(--graphite); line-height:1.4;}
+  .refine{background:var(--wash); border:1.5px solid var(--agent); border-radius:16px; padding:20px 22px; margin:28px 0 0;}
+  .refine h3{margin:0 0 10px;}
+  .refine ol{margin:0; padding-left:20px; display:grid; gap:10px;}
+  .refine li{font-size:15.5px; line-height:1.5;}
+
+  /* worked example */
+  ol.steps{list-style:none; padding:0; margin:28px 0 0; counter-reset:s;}
+  ol.steps > li{position:relative; padding:0 0 34px 56px; counter-increment:s;}
+  ol.steps > li::before{content:counter(s); position:absolute; left:0; top:0; width:38px; height:38px; border-radius:50%; border:2px solid var(--agent); color:var(--agent); background:var(--panel); display:grid; place-items:center; font-weight:600; z-index:1;}
+  ol.steps > li::after{content:""; position:absolute; left:18px; top:38px; bottom:0; width:2px; background:var(--rule);}
+  ol.steps > li:last-child::after{display:none;}
+  ol.steps h3{margin:5px 0 8px;}
+  .qs{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0 0;}
+  .qs div{display:flex; gap:10px; align-items:flex-start; background:var(--panel); border:1px solid var(--rule); border-radius:10px; padding:10px 12px; font-size:14.5px; line-height:1.4;}
+  .mrail{border-top:2px solid var(--rule); padding:12px 0 4px;}
+  .mh{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .mh b{font-size:16px;}
+  .mlv{margin-left:auto; font-size:14px; font-weight:600; color:var(--agent);}
+  .mdots{display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; margin:10px 0 8px; position:relative;}
+  .mdots i{font-style:normal; height:28px; border-radius:6px; display:grid; place-items:center; font-size:13px; font-weight:600; background:var(--panel); border:1px solid var(--rule); color:var(--graphite);}
+  .mdots i.past{background:var(--agent-4); border-color:var(--agent-4); color:var(--ink);}
+  .mdots i.on{background:var(--agent); border-color:var(--agent); color:#fff;}
+  .mrail p{font-size:15px; line-height:1.45; color:var(--graphite); margin:0 0 6px;}
+  .formula{font-family:var(--mono); font-size:15px; line-height:1.8; background:var(--ink); color:#E6E9F2; border-radius:12px; padding:14px 18px; margin:14px 0 0; max-width:none;}
+  .formula b{color:#9DAAF7; font-weight:500;}
+  .formula .ok{color:#9DAAF7;}
+  .formula .bad{color:#FF8A80;}
+  .record{background:var(--ink); border-radius:12px; padding:14px 18px; font-family:var(--mono); font-size:14px; color:#E6E9F2; display:grid; grid-template-columns:auto 1fr auto; gap:6px 14px; margin:14px 0 0; font-variant-numeric:tabular-nums;}
+  .record .k{color:#9DAAF7;}
+  .record .v{text-align:right;}
+  .record .sum{border-top:1px solid #3A4458; padding-top:8px; font-weight:500;}
+
+  /* calculator */
+  .calc{display:grid; gap:4px;}
+  fieldset.crow{border:none; margin:0; padding:10px 0 8px; border-bottom:1px solid var(--rule); min-width:0;}
+  fieldset.crow legend{display:flex; align-items:center; gap:10px; font-weight:600; font-size:16px; padding:0; margin-bottom:10px;}
+  fieldset.crow legend small{font-weight:400; color:var(--graphite); font-size:13.5px;}
+  .seg{display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;}
+  .seg label{position:relative; display:block;}
+  .seg input{position:absolute; opacity:0; inset:0; margin:0; cursor:pointer;}
+  .seg span{display:grid; place-items:center; height:44px; border-radius:8px; border:1.5px solid var(--rule); background:var(--panel); font-weight:600; font-size:16px; cursor:pointer; font-variant-numeric:tabular-nums;}
+  .seg input:checked + span{background:var(--agent); border-color:var(--agent); color:#fff;}
+  .seg input:focus-visible + span{outline:2px solid var(--agent); outline-offset:2px;}
+  .cdesc{font-size:14px; color:var(--graphite); margin:8px 0 0; min-height:1.4em;}
+  .cout{padding-top:16px;}
+  .cout .tot{font-size:28px;}
+  .cband{margin:10px 0 0; font-size:15.5px;}
+  .cband b{color:var(--agent);}
+  #ccap.bad{color:var(--loss);}
+  #ccap{color:var(--graphite);}
+
+  /* evidence */
+  details{background:var(--panel); border:1px solid var(--rule); border-radius:12px; margin:8px 0 0;}
+  summary{display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; padding:14px 16px; cursor:pointer; list-style:none;}
+  summary::-webkit-details-marker{display:none;}
+  summary::before{content:"+"; font-weight:600; color:var(--agent); width:14px;}
+  details[open] summary::before{content:"−";}
+  summary b{font-size:16px;}
+  summary .lv{font-size:13.5px; color:var(--graphite);}
+  summary .tot{margin-left:auto; font-weight:600; font-variant-numeric:tabular-nums;}
+  ul.evl{list-style:none; margin:0; padding:0 16px; display:grid; gap:12px;}
+  ul.evl li{display:grid; grid-template-columns:26px 1fr; gap:10px; align-items:start;}
+  ul.evl b{font-size:15px;}
+  .evt{display:block; font-size:14.5px; color:var(--graphite); line-height:1.45; margin-top:2px;}
+  .conf{display:inline-block; font-size:12px; border-radius:999px; padding:1px 9px; margin-left:4px; vertical-align:1px; white-space:nowrap;}
+  .conf.high{background:var(--agent); color:#fff;}
+  .conf.medium{background:var(--agent-3);}
+  .conf.low{border:1px dashed var(--graphite); color:var(--graphite);}
+  .srcs{font-size:13.5px; color:var(--graphite); padding:12px 16px 14px; margin:0; display:flex; flex-wrap:wrap; gap:4px 12px; max-width:none;}
+  .srcs a{word-break:break-all;}
+  .dl{display:inline-block; margin-top:16px; font-size:15px; font-weight:600; text-decoration:none; border:1.5px solid var(--agent); border-radius:8px; padding:8px 14px;}
+
+  /* checklist */
+  ul.checks{list-style:none; padding:0; margin:20px 0 0; display:grid; grid-template-columns:repeat(2, 1fr); gap:12px 28px;}
+  ul.checks li{position:relative; padding-left:32px; font-size:16px; line-height:1.4;}
+  ul.checks li::before{content:""; position:absolute; left:0; top:2px; width:18px; height:18px; border:2px solid var(--agent); border-radius:5px;}
+  .callout{font-size:22px; line-height:1.35; letter-spacing:-.01em; border-left:4px solid var(--agent); padding:4px 0 4px 20px; margin:34px 0 0; max-width:34ch;}
+
+  /* footer */
+  footer{background:var(--ink); color:#C9CFDA; margin-top:88px; padding:56px 0 64px;}
+  footer h2{color:#fff; font-size:26px;}
+  footer ol{padding:0; margin:22px 0 28px; list-style:none; display:grid; gap:14px;}
+  footer li{font-size:16px; line-height:1.45; padding-left:22px; position:relative;}
+  footer li::before{content:""; position:absolute; left:0; top:9px; width:8px; height:8px; border-radius:50%; background:#5A6375;}
+  footer li.done{color:#8F98A8;}
+  footer li.done::before{background:#9DAAF7;}
+  footer li.next::before{background:#9DAAF7; box-shadow:0 0 0 4px rgba(157,170,247,.2);}
+  footer li b{color:#fff;}
+  footer a{color:#9DAAF7;}
+  footer p{font-size:15.5px;}
+
+  /* ---------- phones ---------- */
+  @media (max-width:720px){
+    body{font-size:17px;}
+    section{padding-top:64px;}
+    .col, .wide{padding-left:20px; padding-right:20px;}
+    .panel{padding:18px 14px;}
+    .fill .tiny{color:transparent;}
+    .tiles{grid-template-columns:1fr; gap:8px;}
+    .tile{display:grid; grid-template-columns:auto 1fr; align-items:center; gap:14px; padding:12px 14px; border-top:1px solid var(--rule); border-left:4px solid var(--agent);}
+    .tile b{white-space:nowrap; min-width:3.4em;}
+    .tile b{font-size:28px;}
+    .tile span{margin:0;}
+    .hg-head, .hg-row{grid-template-columns:minmax(0,1fr) repeat(4, 44px);}
+    .jrow{grid-template-columns:1fr; gap:8px;}
+    .jcells span{font-size:11.5px; min-height:52px; padding:4px 2px;}
+    ol.finds li{padding:16px 16px 16px 58px;}
+    ol.finds li::before{left:16px;}
+    dl.measures, ul.checks, .qs{grid-template-columns:1fr;}
+    ol.steps > li{padding-left:50px;}
+    .formula{font-size:13px; padding:12px 14px;}
+    .record{font-size:13px; padding:12px 14px; gap:6px 10px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *, *::before, *::after{animation:none !important; transition:none !important;}
+    .js .chart .fill{transform:none;}
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add('js');</script>
+
+<header class="top">
+  <div class="col">
+    <a class="back" href="/blogs/">← All writing</a>
+    <h1>Agent-Centered Design</h1>
+    <p class="machine" aria-label="The same title, written for an agent">{"series": "agent-centered-design", "part": 2, "scored": 10, "checked": "2026-12-16"}</p>
+    <p class="dek">Part 2: We scored 10 booking platforms. None is agent-first.</p>
+    <p class="byline">Yeshwanth Sadum, 16 December 2026 · Follows <a href="/blogs/html_posts/agent_centered_design_part1.html">Part 1: the Agent Readiness Score</a></p>
+  </div>
+</header>
+
+<main>
+
+<section class="col intro">
+  <p class="lead">Ask an agent to book a train, a flight or a room, and it hits a wall before it can pay. We scored ten platforms that people in India use to book travel, from IRCTC to Airbnb.</p>
+</section>
+
+<section style="padding-top:8px">
+  <figure class="wide" data-reveal>
+    <div class="panel chart" role="img" aria-label="Agent Readiness Scores: Uber 70; Booking.com 63.75; Expedia 63.75; ixigo 50; MakeMyTrip 45; Airbnb 38.75; IndiGo 38.75; OYO 38.75; redBus 38.75; IRCTC 20. No product reaches agent-first.">
+      <h4 class="ch">No booking platform is agent-first yet</h4>
+      <p class="mini">Points earned per metric: level ÷ 4 × the metric's weight</p>
+      <div class="zones" aria-hidden="true"><span>Invisible</span><span>Reachable</span><span>Usable</span><span>Agent-first</span></div>
+      <div class="arow">
+        <div class="ahead"><b>Uber</b><span class="lv">Rides · C3 Q3 A2 R3</span><span class="tot">70</span></div>
+        <div class="track"><div class="fill"><i class="c" style="width:18.75%" title="Connection = 18.75">18.75</i><i class="q" style="width:22.5%" title="Information = 22.5">22.5</i><i class="a" style="width:10.0%" title="Control = 10">10</i><i class="r" style="width:18.75%" title="Recovery = 18.75">18.75</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>Booking.com</b><span class="lv">Global travel agencies · C3 Q3 A2 R2</span><span class="tot">63.75</span></div>
+        <div class="track"><div class="fill"><i class="c" style="width:18.75%" title="Connection = 18.75">18.75</i><i class="q" style="width:22.5%" title="Information = 22.5">22.5</i><i class="a" style="width:10.0%" title="Control = 10">10</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>Expedia</b><span class="lv">Global travel agencies · C3 Q3 A2 R2</span><span class="tot">63.75</span></div>
+        <div class="track"><div class="fill"><i class="c" style="width:18.75%" title="Connection = 18.75">18.75</i><i class="q" style="width:22.5%" title="Information = 22.5">22.5</i><i class="a" style="width:10.0%" title="Control = 10">10</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>ixigo</b><span class="lv">Indian travel agencies · C2 Q2 A2 R2</span><span class="tot">50</span></div>
+        <div class="track"><div class="fill"><i class="c" style="width:12.5%" title="Connection = 12.5">12.5</i><i class="q" style="width:15.0%" title="Information = 15">15</i><i class="a" style="width:10.0%" title="Control = 10">10</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>MakeMyTrip</b><span class="lv">Indian travel agencies · C2 Q2 A1 R2</span><span class="tot">45</span></div>
+        <div class="track"><div class="fill"><i class="c" style="width:12.5%" title="Connection = 12.5">12.5</i><i class="q" style="width:15.0%" title="Information = 15">15</i><i class="a tiny" style="width:5.0%" title="Control = 5">5</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>Airbnb</b><span class="lv">Stays · C1 Q2 A1 R2</span><span class="tot">38.75</span></div>
+        <div class="track"><div class="fill"><i class="c tiny" style="width:6.25%" title="Connection = 6.25">6.25</i><i class="q" style="width:15.0%" title="Information = 15">15</i><i class="a tiny" style="width:5.0%" title="Control = 5">5</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>IndiGo</b><span class="lv">Airline · C1 Q2 A1 R2</span><span class="tot">38.75</span></div>
+        <div class="track"><div class="fill"><i class="c tiny" style="width:6.25%" title="Connection = 6.25">6.25</i><i class="q" style="width:15.0%" title="Information = 15">15</i><i class="a tiny" style="width:5.0%" title="Control = 5">5</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>OYO</b><span class="lv">Stays · C1 Q2 A1 R2</span><span class="tot">38.75</span></div>
+        <div class="track"><div class="fill"><i class="c tiny" style="width:6.25%" title="Connection = 6.25">6.25</i><i class="q" style="width:15.0%" title="Information = 15">15</i><i class="a tiny" style="width:5.0%" title="Control = 5">5</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>redBus</b><span class="lv">Rail &amp; bus · C1 Q2 A1 R2</span><span class="tot">38.75</span></div>
+        <div class="track"><div class="fill"><i class="c tiny" style="width:6.25%" title="Connection = 6.25">6.25</i><i class="q" style="width:15.0%" title="Information = 15">15</i><i class="a tiny" style="width:5.0%" title="Control = 5">5</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>IRCTC</b><span class="lv">Rail &amp; bus · C0 Q1 A0 R2</span><span class="tot">20</span></div>
+        <div class="track"><div class="fill"><i class="q tiny" style="width:7.5%" title="Information = 7.5">7.5</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div>
+      <div class="axis" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:var(--agent)"></i>C Connection</span><span><i style="background:var(--agent-2)"></i>Q Information</span><span><i style="background:var(--agent-3)"></i>A Control</span><span><i style="background:var(--agent-4); border:1px solid var(--agent-3)"></i>R Recovery</span>
+      </div>
+    </div>
+    <figcaption>Scored from public evidence on 16 December 2026, for the path your own agent can use. Ties are real: four products share 38.75.</figcaption>
+  </figure>
+  <div class="wide">
+    <div class="tiles">
+      <div class="tile"><b>0 of 10</b><span>reach agent-first (75+)</span></div>
+      <div class="tile"><b>0 of 10</b><span>let your agent pay</span></div>
+      <div class="tile"><b>4</b><span>tie at 38.75: a good app, no door for agents</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="col"><h2>The levels behind the scores</h2>
+  <p>Each product, each metric, 0 to 4. The pattern is clearer than the totals.</p></div>
+  <figure class="col">
+    <div class="panel heat" role="table" aria-label="Levels per product, 0 to 4, for Connection, Information, Control and Recovery">
+      <div class="hg-head" aria-hidden="true"><span></span><span>C</span><span>Q</span><span>A</span><span>R</span></div><div class="hg-row"><b>Uber</b><span class="l3" title="C level 3">3</span><span class="l3" title="Q level 3">3</span><span class="l2" title="A level 2">2</span><span class="l3" title="R level 3">3</span></div><div class="hg-row"><b>Booking.com</b><span class="l3" title="C level 3">3</span><span class="l3" title="Q level 3">3</span><span class="l2" title="A level 2">2</span><span class="l2" title="R level 2">2</span></div><div class="hg-row"><b>Expedia</b><span class="l3" title="C level 3">3</span><span class="l3" title="Q level 3">3</span><span class="l2" title="A level 2">2</span><span class="l2" title="R level 2">2</span></div><div class="hg-row"><b>ixigo</b><span class="l2" title="C level 2">2</span><span class="l2" title="Q level 2">2</span><span class="l2" title="A level 2">2</span><span class="l2" title="R level 2">2</span></div><div class="hg-row"><b>MakeMyTrip</b><span class="l2" title="C level 2">2</span><span class="l2" title="Q level 2">2</span><span class="l1" title="A level 1">1</span><span class="l2" title="R level 2">2</span></div><div class="hg-row"><b>Airbnb</b><span class="l1" title="C level 1">1</span><span class="l2" title="Q level 2">2</span><span class="l1" title="A level 1">1</span><span class="l2" title="R level 2">2</span></div><div class="hg-row"><b>IndiGo</b><span class="l1" title="C level 1">1</span><span class="l2" title="Q level 2">2</span><span class="l1" title="A level 1">1</span><span class="l2" title="R level 2">2</span></div><div class="hg-row"><b>OYO</b><span class="l1" title="C level 1">1</span><span class="l2" title="Q level 2">2</span><span class="l1" title="A level 1">1</span><span class="l2" title="R level 2">2</span></div><div class="hg-row"><b>redBus</b><span class="l1" title="C level 1">1</span><span class="l2" title="Q level 2">2</span><span class="l1" title="A level 1">1</span><span class="l2" title="R level 2">2</span></div><div class="hg-row"><b>IRCTC</b><span class="l0" title="C level 0">0</span><span class="l1" title="Q level 1">1</span><span class="l0" title="A level 0">0</span><span class="l2" title="R level 2">2</span></div>
+      <div class="hg-key" aria-hidden="true"><span class="l0">0</span><span class="l1">1</span><span class="l2">2</span><span class="l3">3</span><span class="l4">4</span><em>Invisible → Agent-first</em></div>
+    </div>
+    <figcaption>Information and Recovery sit at level 2 almost everywhere. Connection and Control decide the ranking.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="col"><h2>Where your agent has to stop</h2>
+  <p>The test from Part 1: "Bengaluru, Friday, under ₹8,000." Here is how far an agent gets before it hands the job back to you.</p></div>
+  <figure class="wide">
+    <div class="panel journey" role="img" aria-label="Where your agent has to stop. The top four products let an agent find, compare and fill a booking, then hand it to you to pay. Five more can only be browsed like a person. IRCTC blocks bots. No product lets an outside agent pay, change or cancel.">
+      <p class="mini">Where your agent has to stop</p>
+      <div class="jrow"><div class="jlab"><b>Uber, Booking.com, Expedia, ixigo</b><span>Through an official app or MCP server</span></div><div class="jcells"><span class="st-on">Find options</span><span class="st-on">Compare</span><span class="st-on">Fill the booking</span><span class="st-off">Pay</span><span class="st-off">Change or cancel</span></div></div><div class="jrow"><div class="jlab"><b>MakeMyTrip, redBus, IndiGo, Airbnb, OYO</b><span>Only by driving the website like a person</span></div><div class="jcells"><span class="st-scr">Find options</span><span class="st-scr">Compare</span><span class="st-off">Fill the booking</span><span class="st-off">Pay</span><span class="st-off">Change or cancel</span></div></div><div class="jrow"><div class="jlab"><b>IRCTC</b><span>Bots blocked</span></div><div class="jcells"><span class="st-off">Find options</span><span class="st-off">Compare</span><span class="st-off">Fill the booking</span><span class="st-off">Pay</span><span class="st-off">Change or cancel</span></div></div>
+      <div class="legend" aria-hidden="true"><span><i style="background:var(--agent)"></i>Official path for agents</span><span><i style="border:1.5px dashed var(--agent-2); background:var(--panel)"></i>Only by imitating a person</span><span><i style="background:var(--panel); border:1px solid var(--rule)"></i>You do it yourself</span></div>
+    </div>
+  </figure>
+</section>
+
+<section class="col">
+  <h2>Four things the scores say</h2>
+  <ol class="finds">
+    <li><b>Discovery is open. Checkout is closed.</b><span>The top four have official ways in for agents, but every one hands the booking back for you to pay. Control stops at level 2 across the board.</span></li>
+    <li><b>The safety cap hasn't cost anyone points yet.</b><span>No product loses points to it, because none lets an outside agent act. It starts to count the day they do: an ixigo that let agents cancel without undo would lose 5 points.</span></li>
+    <li><b>A great app for people is not a door for agents.</b><span>Airbnb has the most polished app here and ties a bus portal at 38.75. Its rules ban bots, and its own agent is promised for 2027.</span></li>
+    <li><b>An assistant inside the product is not your agent.</b><span>IndiGo's 6Eskai books flights. IRCTC's AskDisha cancels tickets. MakeMyTrip's Myra plans trips. None of them lets your agent in, so none of them raises C or A.</span></li>
+  </ol>
+  <p class="callout">Uber scores highest for its safety net, not its API: you see the price, you confirm any surge, and you can cancel.</p>
+</section>
+
+<section class="col">
+  <h2>How these were scored</h2>
+  <p>From the outside, the way an agent builder would see each product.</p>
+  <dl class="measures">
+    <div class="head"><dt>Public evidence only</dt><dd>Developer docs, announcements, terms and MCP directories. No logins, no purchases.</dd></div>
+    <div><dt>Your agent's path</dt><dd>What a user's own agent can use. Partner-only APIs and in-house assistants are noted, not scored.</dd></div>
+    <div><dt>Confidence on every level</dt><dd>Control and Recovery are rated lower where they can't be checked from outside.</dd></div>
+    <div><dt>A snapshot</dt><dd>Checked 16 December 2026. Agent features ship monthly; re-score after each launch.</dd></div>
+  </dl>
+  <div class="refine">
+    <h3>Two fixes to Part 1</h3>
+    <p class="mini" style="color:var(--ink)">Scoring real products showed two gaps in the rules. Part 1 now includes both.</p>
+    <ol>
+      <li><strong>Score the user's own agent.</strong> A product's built-in assistant, or an API only approved partners can call, is reported beside the score, not in it.</li>
+      <li><strong>Prepare includes a handoff.</strong> No product holds a seat for an agent. Level 2 now also covers filling in the booking and handing it to you to pay.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="col">
+  <h2>Worked example: scoring ixigo</h2>
+  <p>ixigo sits in the middle of the table, at exactly 50, so it shows every step. Follow the same five steps for your own product.</p>
+  <ol class="steps">
+    <li>
+      <h3>Gather public evidence</h3>
+      <p>Answer one question per metric, with a link for each answer.</p>
+      <div class="qs">
+        <div><span class="badge sm" aria-hidden="true">C</span>How does an agent get in, and whose sign-in does it use?</div>
+        <div><span class="badge sm" aria-hidden="true">Q</span>What comes back, and is it typed, dated and sourced?</div>
+        <div><span class="badge sm" aria-hidden="true">A</span>How far can the agent go before you take over?</div>
+        <div><span class="badge sm" aria-hidden="true">R</span>If the agent gets it wrong, what puts it right?</div>
+      </div>
+    </li>
+    <li>
+      <h3>Place each metric on its rail</h3>
+      <p>Pick the highest level the evidence fully supports, and say why it isn't one higher.</p>
+      <div class="mrail">
+      <div class="mh"><span class="badge sm" aria-hidden="true">C</span><b>Ease of connection</b><span class="mlv">Level 2 · Supported</span></div>
+      <div class="mdots" aria-hidden="true"><i class="past">0</i><i class="past">1</i><i class="on">2</i><i class="">3</i><i class="">4</i></div>
+      <p>An official way in, but only one: ixigo&#x27;s apps inside ChatGPT. Not 3: no MCP server or sign-in that any agent can use.</p>
+    </div>
+<div class="mrail">
+      <div class="mh"><span class="badge sm" aria-hidden="true">Q</span><b>Quality of information</b><span class="mlv">Level 2 · Supported</span></div>
+      <div class="mdots" aria-hidden="true"><i class="past">0</i><i class="past">1</i><i class="on">2</i><i class="">3</i><i class="">4</i></div>
+      <p>Trains, flights, buses and hotels come back as structured results with live status. Not 3: no versioned feed with provenance on every record.</p>
+    </div>
+<div class="mrail">
+      <div class="mh"><span class="badge sm" aria-hidden="true">A</span><b>Control</b><span class="mlv">Level 2 · Supported</span></div>
+      <div class="mdots" aria-hidden="true"><i class="past">0</i><i class="past">1</i><i class="on">2</i><i class="">3</i><i class="">4</i></div>
+      <p>The agent searches and compares, then hands a booking link to the ixigo app. You pay. Not 3: it can&#x27;t book inside a limit you set.</p>
+    </div>
+<div class="mrail">
+      <div class="mh"><span class="badge sm" aria-hidden="true">R</span><b>Recovery</b><span class="mlv">Level 2 · Supported</span></div>
+      <div class="mdots" aria-hidden="true"><i class="past">0</i><i class="past">1</i><i class="on">2</i><i class="">3</i><i class="">4</i></div>
+      <p>Cancellations and refunds work, but they are built for people. Not 3: no preview, undo or audit trail for agent actions.</p>
+    </div>
+    </li>
+    <li>
+      <h3>Apply the safety cap</h3>
+      <p>Control counts only up to one level above Recovery.</p>
+      <p class="formula">A counted = min(<b>A</b>, <b>R</b>+1) = min(2, 3) = 2 <span class="ok">· nothing lost</span></p>
+    </li>
+    <li>
+      <h3>Weight and add</h3>
+      <p>Each level is a share of four, times the metric's weight.</p>
+      <div class="record" aria-label="C: 25 times 2 over 4 is 12.5. Q: 30 times 2 over 4 is 15. A: 20 times 2 over 4 is 10. R: 25 times 2 over 4 is 12.5. Total 50, Usable.">
+        <span class="k">C</span><span>25 × 2/4</span><span class="v">12.5</span>
+        <span class="k">Q</span><span>30 × 2/4</span><span class="v">15.0</span>
+        <span class="k">A</span><span>20 × min(2,3)/4</span><span class="v">10.0</span>
+        <span class="k">R</span><span>25 × 2/4</span><span class="v">12.5</span>
+        <span class="k sum">ARS</span><span class="sum">Usable, just</span><span class="v sum">50.0</span>
+      </div>
+    </li>
+    <li>
+      <h3>Find the cheapest next level</h3>
+      <p>Change one thing at a time and score again. The cap shows up as soon as Control outruns Recovery.</p>
+    </li>
+  </ol>
+  </section>
+  <div style="margin-top:-30px"><figure class="wide" data-reveal>
+    <div class="panel chart" role="img" aria-label="What would move ixigo: today 50. Letting agents act without a safety net gives 55, with 5 points lost to the cap. Sign-in for any agent gives 56.25. A single versioned data source gives 57.5. Letting agents act with preview, undo and audit gives 66.25. All of these together give 80, agent-first.">
+      <h4 class="ch">What would move ixigo</h4>
+      <p class="mini">Same formula, one change at a time</p>
+      <div class="zones" aria-hidden="true"><span>Invisible</span><span>Reachable</span><span>Usable</span><span>Agent-first</span></div>
+      <div class="arow">
+        <div class="ahead"><b>ixigo today</b><span class="lv">C2 Q2 A2 R2</span><span class="tot">50</span></div>
+        <div class="track"><div class="fill"><i class="c" style="width:12.5%" title="Connection = 12.5">12.5</i><i class="q" style="width:15.0%" title="Information = 15">15</i><i class="a" style="width:10.0%" title="Control = 10">10</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>Lets agents act, no new safety net</b><span class="lv">C2 Q2 A4 R2 · the cap counts A as 3</span><span class="tot">55</span></div>
+        <div class="track"><div class="fill"><i class="c" style="width:12.5%" title="Connection = 12.5">12.5</i><i class="q" style="width:15.0%" title="Information = 15">15</i><i class="a" style="width:15.0%" title="Control = 15">15</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i><i class="x" style="width:5.0%" title="5 points lost to the safety cap">−5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>Adds sign-in for any agent</b><span class="lv">C3 Q2 A2 R2</span><span class="tot">56.25</span></div>
+        <div class="track"><div class="fill"><i class="c" style="width:18.75%" title="Connection = 18.75">18.75</i><i class="q" style="width:15.0%" title="Information = 15">15</i><i class="a" style="width:10.0%" title="Control = 10">10</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>Publishes a single, versioned data source</b><span class="lv">C2 Q3 A2 R2</span><span class="tot">57.5</span></div>
+        <div class="track"><div class="fill"><i class="c" style="width:12.5%" title="Connection = 12.5">12.5</i><i class="q" style="width:22.5%" title="Information = 22.5">22.5</i><i class="a" style="width:10.0%" title="Control = 10">10</i><i class="r" style="width:12.5%" title="Recovery = 12.5">12.5</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>Lets agents act, with preview, undo and audit</b><span class="lv">C2 Q2 A4 R3</span><span class="tot">66.25</span></div>
+        <div class="track"><div class="fill"><i class="c" style="width:12.5%" title="Connection = 12.5">12.5</i><i class="q" style="width:15.0%" title="Information = 15">15</i><i class="a" style="width:20.0%" title="Control = 20">20</i><i class="r" style="width:18.75%" title="Recovery = 18.75">18.75</i></div></div>
+      </div><div class="arow">
+        <div class="ahead"><b>All of the above</b><span class="lv">C3 Q3 A4 R3</span><span class="tot">80</span></div>
+        <div class="track"><div class="fill"><i class="c" style="width:18.75%" title="Connection = 18.75">18.75</i><i class="q" style="width:22.5%" title="Information = 22.5">22.5</i><i class="a" style="width:20.0%" title="Control = 20">20</i><i class="r" style="width:18.75%" title="Recovery = 18.75">18.75</i></div></div>
+      </div>
+      <div class="axis" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+      <div class="legend" aria-hidden="true"><span><i style="background:var(--agent)"></i>C</span><span><i style="background:var(--agent-2)"></i>Q</span><span><i style="background:var(--agent-3)"></i>A</span><span><i style="background:var(--agent-4); border:1px solid var(--agent-3)"></i>R</span><span><i style="border:1.5px dashed var(--loss)"></i>Lost to the safety cap</span></div>
+    </div>
+    <figcaption>Hypothetical changes, not plans ixigo has announced.</figcaption>
+  </figure></div>
+
+<section style="padding-top:56px">
+  <div class="col"><h2>Score your own product</h2>
+  <p>Pick a level for each metric. Use the lowest level you can prove from outside.</p></div>
+  <figure class="wide">
+    <div class="panel calc" id="calc">
+      <fieldset class="crow">
+        <legend><span class="badge sm" aria-hidden="true">C</span>Ease of connection <small>25 pts</small></legend>
+        <div class="seg"><label><input type="radio" name="lvC" value="0"><span>0</span></label><label><input type="radio" name="lvC" value="1"><span>1</span></label><label><input type="radio" name="lvC" value="2" checked><span>2</span></label><label><input type="radio" name="lvC" value="3"><span>3</span></label><label><input type="radio" name="lvC" value="4"><span>4</span></label></div>
+        <p class="cdesc" id="dC"></p>
+      </fieldset><fieldset class="crow">
+        <legend><span class="badge sm" aria-hidden="true">Q</span>Quality of information <small>30 pts</small></legend>
+        <div class="seg"><label><input type="radio" name="lvQ" value="0"><span>0</span></label><label><input type="radio" name="lvQ" value="1"><span>1</span></label><label><input type="radio" name="lvQ" value="2" checked><span>2</span></label><label><input type="radio" name="lvQ" value="3"><span>3</span></label><label><input type="radio" name="lvQ" value="4"><span>4</span></label></div>
+        <p class="cdesc" id="dQ"></p>
+      </fieldset><fieldset class="crow">
+        <legend><span class="badge sm" aria-hidden="true">A</span>Control <small>20 pts</small></legend>
+        <div class="seg"><label><input type="radio" name="lvA" value="0"><span>0</span></label><label><input type="radio" name="lvA" value="1"><span>1</span></label><label><input type="radio" name="lvA" value="2" checked><span>2</span></label><label><input type="radio" name="lvA" value="3"><span>3</span></label><label><input type="radio" name="lvA" value="4"><span>4</span></label></div>
+        <p class="cdesc" id="dA"></p>
+      </fieldset><fieldset class="crow">
+        <legend><span class="badge sm" aria-hidden="true">R</span>Recovery <small>25 pts</small></legend>
+        <div class="seg"><label><input type="radio" name="lvR" value="0"><span>0</span></label><label><input type="radio" name="lvR" value="1"><span>1</span></label><label><input type="radio" name="lvR" value="2" checked><span>2</span></label><label><input type="radio" name="lvR" value="3"><span>3</span></label><label><input type="radio" name="lvR" value="4"><span>4</span></label></div>
+        <p class="cdesc" id="dR"></p>
+      </fieldset>
+      <div class="cout" aria-live="polite">
+        <div class="ahead"><b>Your Agent Readiness Score</b><span class="tot" id="ctot">50</span></div>
+        <div class="track"><div class="fill" id="cfill"></div></div>
+        <div class="axis" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+        <p class="cband"><b id="cband">Usable</b> <span id="ccap"></span></p>
+        <p class="formula" id="cformula"></p>
+      </div>
+    </div>
+    <figcaption>Starts on ixigo's levels. Pick a level for each metric; the cap and the band update as you go.</figcaption>
+  </figure>
+  <div class="col">
+    <h3>Before you trust the number</h3>
+    <ul class="checks">
+      <li>Did you score the path a user's own agent can use?</li>
+      <li>Is every level backed by a public link?</li>
+      <li>Did you mark Control and Recovery lower where you couldn't test them?</li>
+      <li>Did you note the date, and re-score after launches?</li>
+    </ul>
+  </div>
+</section>
+
+<section class="col">
+  <h2>All the evidence</h2>
+  <p>Tap a product for its levels, the one-line evidence behind each, confidence and sources.</p>
+  <details>
+      <summary><b>Uber</b><span class="lv">Rides</span><span class="tot">70</span></summary>
+      <ul class="evl"><li><span class="badge sm" aria-hidden="true">C</span><div><b>Ease of connection: level 3</b> <span class="conf medium">Medium confidence</span><span class="evt">Riders API with OAuth 2.0 user scopes (ride requests need Uber&#x27;s approval) plus an app in ChatGPT</span></div></li><li><span class="badge sm" aria-hidden="true">Q</span><div><b>Quality of information: level 3</b> <span class="conf high">High confidence</span><span class="evt">Typed products, ETAs and upfront fares with a fare ID</span></div></li><li><span class="badge sm" aria-hidden="true">A</span><div><b>Control: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">ChatGPT shows options and hands the ride to the Uber app; API booking is approval-gated</span></div></li><li><span class="badge sm" aria-hidden="true">R</span><div><b>Recovery: level 3</b> <span class="conf low">Low confidence</span><span class="evt">Upfront fare preview, explicit surge confirmation, cancel window and trip history</span></div></li></ul>
+      <p class="srcs">Sources: <a href="https://developer.uber.com/docs/riders" rel="noopener">developer.uber.com</a><a href="https://developer.uber.com/docs/v1-requests" rel="noopener">developer.uber.com</a><a href="https://techcrunch.com/2026/04/06/how-to-use-chatgpt-apps-doordash-spotify-uber" rel="noopener">techcrunch.com</a></p>
+    </details>
+<details>
+      <summary><b>Booking.com</b><span class="lv">Global travel agencies</span><span class="tot">63.75</span></summary>
+      <ul class="evl"><li><span class="badge sm" aria-hidden="true">C</span><div><b>Ease of connection: level 3</b> <span class="conf high">High confidence</span><span class="evt">Official MCP server (approved partners) plus an app in ChatGPT with account linking</span></div></li><li><span class="badge sm" aria-hidden="true">Q</span><div><b>Quality of information: level 3</b> <span class="conf high">High confidence</span><span class="evt">Demand API is a typed OpenAPI spec: price breakdowns, cancellation policies, order details</span></div></li><li><span class="badge sm" aria-hidden="true">A</span><div><b>Control: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Shortlists in chat, then you open the listing to book; create, modify and cancel exist for partners only</span></div></li><li><span class="badge sm" aria-hidden="true">R</span><div><b>Recovery: level 2</b> <span class="conf low">Low confidence</span><span class="evt">Cancellation policy shown before booking, self-serve cancel; preview and cancel endpoints are partner-only</span></div></li></ul>
+      <p class="srcs">Sources: <a href="https://developers.booking.com/mcp-server/docs/about" rel="noopener">developers.booking.com</a><a href="https://developers.booking.com/demand/docs/orders-api/overview" rel="noopener">developers.booking.com</a><a href="https://techcrunch.com/2026/04/06/how-to-use-chatgpt-apps-doordash-spotify-uber" rel="noopener">techcrunch.com</a></p>
+    </details>
+<details>
+      <summary><b>Expedia</b><span class="lv">Global travel agencies</span><span class="tot">63.75</span></summary>
+      <ul class="evl"><li><span class="badge sm" aria-hidden="true">C</span><div><b>Ease of connection: level 3</b> <span class="conf medium">Medium confidence</span><span class="evt">Remote MCP at expedia.com/mcp with OAuth sign-in, plus an app in ChatGPT</span></div></li><li><span class="badge sm" aria-hidden="true">Q</span><div><b>Quality of information: level 3</b> <span class="conf medium">Medium confidence</span><span class="evt">Live prices, availability and photos as structured results</span></div></li><li><span class="badge sm" aria-hidden="true">A</span><div><b>Control: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Plans in chat, then you click through to finish booking on Expedia</span></div></li><li><span class="badge sm" aria-hidden="true">R</span><div><b>Recovery: level 2</b> <span class="conf low">Low confidence</span><span class="evt">Bookings land in your Expedia Trips; cancellation per fare rules, built for people</span></div></li></ul>
+      <p class="srcs">Sources: <a href="https://www.expedia.com/newsroom/smart-trip-planning-new-expedia-app-in-chatgpt-to-plan-your-trip" rel="noopener">expedia.com</a><a href="https://mcpservers.org/remote-mcp-servers/expedia" rel="noopener">mcpservers.org</a><a href="https://upgradedpoints.com/news/expedia-booking-apps-live-inside-chatgpt/" rel="noopener">upgradedpoints.com</a></p>
+    </details>
+<details>
+      <summary><b>ixigo</b><span class="lv">Indian travel agencies</span><span class="tot">50</span></summary>
+      <ul class="evl"><li><span class="badge sm" aria-hidden="true">C</span><div><b>Ease of connection: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Official ChatGPT apps for ixigo, AbhiBus and ConfirmTkt; no delegated sign-in for other agents</span></div></li><li><span class="badge sm" aria-hidden="true">Q</span><div><b>Quality of information: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Trains, flights, buses and hotels as structured results with live status</span></div></li><li><span class="badge sm" aria-hidden="true">A</span><div><b>Control: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Agent searches and compares in chat, then hands a booking link to the ixigo app; you pay</span></div></li><li><span class="badge sm" aria-hidden="true">R</span><div><b>Recovery: level 2</b> <span class="conf low">Low confidence</span><span class="evt">Refunds and cancellation built for people; no agent-side preview or undo</span></div></li></ul>
+      <p class="srcs">Sources: <a href="https://www.phocuswire.com/ixigo-launches-chatgpt-apps-flight-rail-bus-shopping" rel="noopener">phocuswire.com</a><a href="https://curlytales.com/india/trending/you-can-now-book-flights-trains-hotels-and-buses-on-chatgpt-with-ixigo/" rel="noopener">curlytales.com</a><a href="https://composio.dev/toolkits/ixigo_mcp" rel="noopener">composio.dev</a></p>
+    </details>
+<details>
+      <summary><b>MakeMyTrip</b><span class="lv">Indian travel agencies</span><span class="tot">45</span></summary>
+      <ul class="evl"><li><span class="badge sm" aria-hidden="true">C</span><div><b>Ease of connection: level 2</b> <span class="conf low">Low confidence</span><span class="evt">An MCP endpoint that asks for sign-in (api.makemytrip.com/mcp) appears in a third-party directory; no official docs found</span></div></li><li><span class="badge sm" aria-hidden="true">Q</span><div><b>Quality of information: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Structured flight and hotel results; Myra assistant built on specialised agents</span></div></li><li><span class="badge sm" aria-hidden="true">A</span><div><b>Control: level 1</b> <span class="conf low">Low confidence</span><span class="evt">No documented action an outside agent can take; booking runs inside the app and Myra</span></div></li><li><span class="badge sm" aria-hidden="true">R</span><div><b>Recovery: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Self-serve cancellation, refunds and Zero Cancellation add-on, built for people</span></div></li></ul>
+      <p class="srcs">Sources: <a href="https://www.mcpbundles.com/skills/makemytrip-mcp-4a67998f1e" rel="noopener">mcpbundles.com</a><a href="https://www.fonearena.com/blog/475777/makemytrip-openai-apis-conversational-ai-travel-planning.html" rel="noopener">fonearena.com</a><a href="https://www.phocuswire.com/makemytrip-ai-check-in" rel="noopener">phocuswire.com</a></p>
+    </details>
+<details>
+      <summary><b>Airbnb</b><span class="lv">Stays</span><span class="tot">38.75</span></summary>
+      <ul class="evl"><li><span class="badge sm" aria-hidden="true">C</span><div><b>Ease of connection: level 1</b> <span class="conf high">High confidence</span><span class="evt">No guest-side API or MCP; API is for host partners; platform rules ban bots and scrapers; AI agent promised for H1 2027</span></div></li><li><span class="badge sm" aria-hidden="true">Q</span><div><b>Quality of information: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Rich listings, house rules and reviews, but only as pages for people</span></div></li><li><span class="badge sm" aria-hidden="true">A</span><div><b>Control: level 1</b> <span class="conf medium">Medium confidence</span><span class="evt">An agent can read listings by browsing; booking stays manual</span></div></li><li><span class="badge sm" aria-hidden="true">R</span><div><b>Recovery: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Per-listing cancellation policies, AirCover and AI support, built for people</span></div></li></ul>
+      <p class="srcs">Sources: <a href="https://fortune.com/2025/10/21/brian-chesky-openai-tools-not-ready/" rel="noopener">fortune.com</a><a href="https://skift.com/2026/11/05/airbnb-ceo-our-specialized-ai-agents-will-handle-every-vertical-in-travel/" rel="noopener">skift.com</a><a href="https://www.airbnb.com/terms/api" rel="noopener">airbnb.com</a><a href="https://hospitable.com/airbnb-mcp" rel="noopener">hospitable.com</a></p>
+    </details>
+<details>
+      <summary><b>IndiGo</b><span class="lv">Airline</span><span class="tot">38.75</span></summary>
+      <ul class="evl"><li><span class="badge sm" aria-hidden="true">C</span><div><b>Ease of connection: level 1</b> <span class="conf medium">Medium confidence</span><span class="evt">Own assistant 6Eskai on web and WhatsApp; no public API, MCP or OAuth for outside agents found</span></div></li><li><span class="badge sm" aria-hidden="true">Q</span><div><b>Quality of information: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Fares, schedules and flight status structured on site and in 6Eskai</span></div></li><li><span class="badge sm" aria-hidden="true">A</span><div><b>Control: level 1</b> <span class="conf medium">Medium confidence</span><span class="evt">Outside agents can only read by browsing; 6Eskai itself books, but it is IndiGo&#x27;s agent, not yours</span></div></li><li><span class="badge sm" aria-hidden="true">R</span><div><b>Recovery: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Change, cancel, refund status and web check-in online, built for people</span></div></li></ul>
+      <p class="srcs">Sources: <a href="https://www.goindigo.in/agent-chat.html" rel="noopener">goindigo.in</a><a href="https://www.goindigo.in/press-releases/indigo-unveils-6eskai.html" rel="noopener">goindigo.in</a><a href="https://www.microsoft.com/en-in/aifirstmovers/FY26IndiGo" rel="noopener">microsoft.com</a></p>
+    </details>
+<details>
+      <summary><b>OYO</b><span class="lv">Stays</span><span class="tot">38.75</span></summary>
+      <ul class="evl"><li><span class="badge sm" aria-hidden="true">C</span><div><b>Ease of connection: level 1</b> <span class="conf low">Low confidence</span><span class="evt">No public API, MCP or ChatGPT app for guests found; AI used inside operations (PRISM)</span></div></li><li><span class="badge sm" aria-hidden="true">Q</span><div><b>Quality of information: level 2</b> <span class="conf low">Low confidence</span><span class="evt">Structured hotel listings in the app and site</span></div></li><li><span class="badge sm" aria-hidden="true">A</span><div><b>Control: level 1</b> <span class="conf low">Low confidence</span><span class="evt">An agent can read by browsing; booking stays manual</span></div></li><li><span class="badge sm" aria-hidden="true">R</span><div><b>Recovery: level 2</b> <span class="conf low">Low confidence</span><span class="evt">In-app cancellation and refunds, built for people</span></div></li></ul>
+      <p class="srcs">Sources: <a href="https://www.hospitalitynet.org/opinion/4134191/the-gm-agent-has-no-manager" rel="noopener">hospitalitynet.org</a><a href="https://microsoft.com/en-in/aifirstmovers/oyorooms" rel="noopener">microsoft.com</a></p>
+    </details>
+<details>
+      <summary><b>redBus</b><span class="lv">Rail &amp; bus</span><span class="tot">38.75</span></summary>
+      <ul class="evl"><li><span class="badge sm" aria-hidden="true">C</span><div><b>Ease of connection: level 1</b> <span class="conf low">Low confidence</span><span class="evt">No public API or MCP for travellers&#x27; agents found; B2B Seat Seller for registered agents; agents drive the website</span></div></li><li><span class="badge sm" aria-hidden="true">Q</span><div><b>Quality of information: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Structured seat maps, operator ratings and boarding points on the site</span></div></li><li><span class="badge sm" aria-hidden="true">A</span><div><b>Control: level 1</b> <span class="conf low">Low confidence</span><span class="evt">An agent can list buses by browsing; booking and paying stay manual</span></div></li><li><span class="badge sm" aria-hidden="true">R</span><div><b>Recovery: level 2</b> <span class="conf low">Low confidence</span><span class="evt">Self-serve cancellation and operator refund policies, built for people</span></div></li></ul>
+      <p class="srcs">Sources: <a href="https://linkedin.com/company/redbus_2" rel="noopener">linkedin.com</a><a href="https://analyticsindiamag.com/ai-trends-future/redbus-builds-multilingual-ai-copilots-for-bus-operators-travellers/" rel="noopener">analyticsindiamag.com</a></p>
+    </details>
+<details>
+      <summary><b>IRCTC</b><span class="lv">Rail &amp; bus</span><span class="tot">20</span></summary>
+      <ul class="evl"><li><span class="badge sm" aria-hidden="true">C</span><div><b>Ease of connection: level 0</b> <span class="conf high">High confidence</span><span class="evt">Anti-bot systems, CAPTCHA and mass ID blocking; no public API or MCP for travellers&#x27; agents</span></div></li><li><span class="badge sm" aria-hidden="true">Q</span><div><b>Quality of information: level 1</b> <span class="conf medium">Medium confidence</span><span class="evt">Live availability and fares sit behind sign-in and bot checks; rules spread across free-text pages</span></div></li><li><span class="badge sm" aria-hidden="true">A</span><div><b>Control: level 0</b> <span class="conf medium">Medium confidence</span><span class="evt">Automated booking is prohibited, so an outside agent can&#x27;t reliably read or book</span></div></li><li><span class="badge sm" aria-hidden="true">R</span><div><b>Recovery: level 2</b> <span class="conf medium">Medium confidence</span><span class="evt">Online cancellation, automatic refunds and TDR filing, all built for people (AskDisha can cancel)</span></div></li></ul>
+      <p class="srcs">Sources: <a href="https://pib.gov.in/PressReleasePage.aspx?PRID=2133796" rel="noopener">pib.gov.in</a><a href="https://the420.in/?p=55930" rel="noopener">the420.in</a><a href="https://www.businesstoday.in/personal-finance/news/story/irctc-askdisha-2-ai-assistant-train-ticket-booking-refund-cancellation-478255-2025-05-29" rel="noopener">businesstoday.in</a></p>
+    </details>
+  <a class="dl" href="/blogs/assets/acd_part2_scores.csv" download>Download all scores (CSV)</a>
+</section>
+
+</main>
+
+<footer>
+  <div class="col">
+    <h2>In later parts we will cover</h2>
+    <ol>
+      <li class="done"><b>Scoring real products.</b> This part: ten booking platforms.</li>
+      <li class="next"><b>Next up: running an ARS audit.</b> Test agents, golden question sets, and how to score fairly from the inside.</li>
+      <li><b>Design patterns.</b> Mandates, preview APIs, undo windows, agent-aware rate limits.</li>
+      <li><b>Identity and trust.</b> Telling good agents from bad, and recording whose authority they acted on.</li>
+      <li><b>Inside organisations.</b> Making code, configs, documents and meetings agent-accessible.</li>
+    </ol>
+    <p>Work on one of these products and think a score is wrong? Send the evidence on <a href="https://linkedin.com/in/yeshwanthsadum" rel="noopener">LinkedIn</a> and I'll re-score it.</p>
+    <a href="/blogs/">← Back to all writing</a>
+  </div>
+</footer>
+
+<script>
+  (function(){
+    var els = document.querySelectorAll('[data-reveal]');
+    if(!('IntersectionObserver' in window)){ els.forEach(function(e){ e.classList.add('play'); }); return; }
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('play'); io.unobserve(en.target); } });
+    }, {threshold:.2});
+    els.forEach(function(e){ io.observe(e); });
+  })();
+
+  (function(){
+    var DESC = {"C": ["Paper, phone-only, or bots blocked", "Agents drive the human UI", "Developer API, or an app inside one assistant", "MCP server, OAuth scopes, agents allowed", "Listed in registries, full feature parity"], "Q": ["Undated, unowned, tribal knowledge", "Duplicated and often stale", "Dates and owners on key content", "Schema, versions, provenance on every record", "Agents run a test set; gaps fixed at the source"], "A": ["Can't even read the options", "Lists options; you act by hand", "Fills or holds it; you confirm and pay", "Acts and pays inside your limits", "Acts, changes, cancels, claims refunds"], "R": ["No log, no undo", "Support tickets, slow fixes", "Confirmations, refunds built for people", "Risk-tiered checks, previews, undo, audit", "Blast limits, circuit breakers, tested rollback"]};
+    var W = {C:25, Q:30, A:20, R:25};
+    var BANDS = [[25,'Invisible'],[50,'Reachable'],[75,'Usable'],[101,'Agent-first']];
+    function lv(k){ var el = document.querySelector('input[name="lv'+k+'"]:checked'); return el ? +el.value : 0; }
+    function f(x){ return (Math.round(x*100)/100).toString(); }
+    function update(){
+      var C=lv('C'), Q=lv('Q'), A=lv('A'), R=lv('R');
+      var ae = Math.min(A, R+1);
+      var p = {c:25*C/4, q:30*Q/4, a:20*ae/4, r:25*R/4, x:20*(A-ae)/4};
+      var tot = p.c+p.q+p.a+p.r;
+      ['C','Q','A','R'].forEach(function(k){ document.getElementById('d'+k).textContent = DESC[k][lv(k)]; });
+      var html = '';
+      [['c','Connection'],['q','Information'],['a','Control'],['r','Recovery'],['x','Lost to the safety cap']].forEach(function(s){
+        var v = p[s[0]]; if(v<=0) return;
+        html += '<i class="'+s[0]+(v<9?' tiny':'')+'" style="width:'+v+'%" title="'+s[1]+' '+f(v)+'">'+(s[0]==='x'?'−':'')+f(v)+'</i>';
+      });
+      document.getElementById('cfill').innerHTML = html;
+      document.getElementById('ctot').textContent = f(tot);
+      var band = BANDS.filter(function(b){ return tot < b[0]; })[0][1];
+      document.getElementById('cband').textContent = band;
+      var cap = document.getElementById('ccap');
+      if(A > ae){ cap.textContent = 'Control counts as '+ae+', not '+A+': raise Recovery to unlock '+f(p.x)+' points.'; cap.className = 'bad'; }
+      else { cap.textContent = 'Nothing lost to the safety cap.'; cap.className = ''; }
+      document.getElementById('cformula').innerHTML = 'ARS = 25·<b>'+C+'</b>/4 + 30·<b>'+Q+'</b>/4 + 20·min(<b>'+A+'</b>, <b>'+R+'</b>+1)/4 + 25·<b>'+R+'</b>/4 = '+f(tot);
+    }
+    document.getElementById('calc').addEventListener('change', update);
+    update();
+  })();
+</script>
+<script data-goatcounter="https://yeshwanth.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
