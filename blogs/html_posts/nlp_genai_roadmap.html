@@ -26,6 +26,8 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 6vw, 
 .lead { max-width: 65ch; margin: 0 0 8px; }
 .lead strong { color: var(--accent); }
 .note { font-size: 13px; color: var(--muted); margin: 0; }
+.docbtn { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-family: var(--mono); font-size: 12.5px; letter-spacing: .04em; text-transform: uppercase; text-decoration: none; }
+.docbtn:hover { background: var(--accent); color: var(--surface); }
 
 .phases { display: grid; gap: 10px; margin-top: 20px; }
 details.phase { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
@@ -75,6 +77,7 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
     <h1>NLP &amp; GenAI Roadmap</h1>
     <p class="lead">Thirteen phases from tokenization to self-improving agents, ending in a capstone that uses nearly every topic. The spine is <strong>transformers → fine-tuning → quantization → retrieval → routing → agent memory</strong>. Effort assumes an existing LLMOps, RAG and agentic-infrastructure background, so retrieval and evaluation rate lighter than the model internals.</p>
     <p class="note">Priority = interview and debate relevance. Amber-edged phases are Critical.</p>
+    <a class="docbtn" href="../assets/pdf/nlp_genai_roadmap_study_guide.pdf" target="_blank" rel="noopener">&#128216; Study guide · Phases 0–10 · PDF, 74 pages</a>
   </header>
 
   <div class="phases" id="phases"></div>
