@@ -75,7 +75,7 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
   <header>
     <div class="eyebrow">Learning plan · Applied research, industrial inspection</div>
     <h1>Industrial CV &amp; GenAI Roadmap</h1>
-    <p class="lead">Ten phases from CV fundamentals to synthetic-defect generation and deployed inspection models, in about 5–6 months at 8–10 hrs/week. Your MLOps and observability experience covers much of the lifecycle work, so the real gap is <strong>CV fundamentals → generative image models → industrial inspection</strong>. Weight your time toward Phases 1–5.</p>
+    <p class="lead">Ten phases from CV fundamentals to synthetic-defect generation and deployed inspection models, in about 5–6 months at 8–10 hrs/week. Your MLOps and observability experience covers much of the lifecycle work, so the real gap is <strong>CV fundamentals → generative image models → industrial inspection</strong>. Weight your time toward Phases 1–5. Phase 11 is a 2–3 week extension on self-supervised training, JEPA and world models.</p>
     <p class="note">Amber-edged phases are mandatory in the job description.</p>
     <a class="docbtn" href="../assets/pdf/industrial_cv_roadmap_study_guide.pdf" target="_blank" rel="noopener">&#128216; Study guide · Phases 0–10 + Capstone · PDF, 77 pages</a>
   </header>
@@ -194,7 +194,7 @@ const P = [
     L("BlenderProc", "https://github.com/DLR-RM/BlenderProc", "rendering-based synthetic data")] },
  { n: 6, title: "Data-efficient learning", weeks: "2–3",
    tasks: [
-    "<b>Self-supervised &amp; contrastive:</b> SimCLR, MoCo, BYOL, DINO",
+    "<b>Self-supervised &amp; contrastive:</b> SimCLR, MoCo, BYOL, DINO (training on your own data and JEPA: <a href=\"#phase-11\">Phase 11</a>)",
     "<b>Few-shot:</b> prototypical networks, fine-tuning baselines",
     "<b>Active learning:</b> uncertainty sampling, diversity sampling, annotation loops",
     "<b>Weak/semi-supervised:</b> pseudo-labeling, FixMatch",
@@ -251,7 +251,32 @@ const P = [
     L("MVTec HALCON", "https://www.mvtec.com/products/halcon", "industrial vision software"),
     L("CVF Open Access", "https://openaccess.thecvf.com/", "free CVPR/ICCV/WACV papers"),
     L("arXiv cs.CV", "https://arxiv.org/list/cs.CV/recent", "daily new papers"),
-    L("Full Stack Deep Learning", "https://fullstackdeeplearning.com/", "research to product")] }
+    L("Full Stack Deep Learning", "https://fullstackdeeplearning.com/", "research to product")] },
+ { n: 11, title: "Self-supervised training, JEPA & world models", weeks: "2–3", note: "Extension · after Phase 6",
+   intro: "A production line gives you plenty of unlabelled images and very few labelled defects. Phase 2 uses self-supervised backbones off the shelf; here you train them on your own data, then move from predicting pixels to predicting representations, and finally to predicting what happens next.",
+   tasks: [
+    ["<b>Self-supervised training in practice</b>", ["Families: contrastive (SimCLR, MoCo), self-distillation (BYOL, DINO), masked reconstruction (MAE), latent prediction (JEPA)", "Representation collapse and what prevents it: negatives, stop-gradient with an EMA teacher, variance/covariance or Gaussian regularization", "Start from pretrained weights and continue on unlabelled line images; compare with training from scratch and with a frozen DINOv2/DINOv3", "Augmentations that preserve defects: strong crops, blur and color jitter can teach the model to ignore scratches and stains", "Evaluation: linear probe, k-NN, low-label fine-tuning, and PatchCore AUROC on the new features"]],
+    ["<b>JEPA (joint-embedding predictive architecture)</b>", ["Core idea: predict the embedding of a hidden region from the visible context, with no pixel decoder", "I-JEPA (images): context encoder, EMA target encoder, predictor, multi-block masking", "V-JEPA, V-JEPA 2 and 2.1 (video): 2.1 targets dense patch features, which matter most for localizing defects", "LeJEPA: replaces the EMA teacher and stop-gradient with a single regularizer (SIGReg)", "JEPA vs MAE vs DINO: what each objective keeps, and which layer to read features from"]],
+    ["<b>World models</b>", ["Core idea: a model of how a scene evolves, p(next state | state, action), learned from observation", "Generative (predict frames or a reconstructable latent: World Models, DreamerV3) vs latent-predictive (DINO-WM, V-JEPA 2-AC, LeWorldModel)", "Planning with a learned model: roll out candidate actions, pick the one that ends closest to the goal", "Inspection angle: train on normal video of the process and use prediction error as the anomaly signal (assembly steps, robot motion, conveyor flow)", "Limits: a single still image has no dynamics to predict, so Phase 4 methods remain the baseline there"]],
+    "<b>Licences:</b> check code and weights before commercial use. The I-JEPA and LeJEPA repos are non-commercial (CC BY-NC), DINOv3 has its own licence, LightlyTrain is AGPL or commercial",
+    "<b>Project:</b> swap PatchCore's backbone on MVTec AD or VisA: ImageNet ResNet vs DINOv2 vs I-JEPA (last layer and intermediate layers) vs a backbone you pretrained further on normal images only. Report image- and pixel-level AUROC over several seeds",
+    "<b>Stretch project:</b> freeze a V-JEPA 2 encoder, train a small predictor on normal process video, and flag clips with high latent prediction error"],
+   res: [
+    L("A Cookbook of Self-Supervised Learning", "https://arxiv.org/abs/2304.12210", "start here; method families and training recipes"),
+    L("LightlyTrain", "https://github.com/lightly-ai/lightly-train", "pretrain or distill backbones on your own unlabelled images"),
+    L("DINOv3", "https://arxiv.org/abs/2508.10104", "paper"),
+    L("DINOv3 vs ImageNet pretraining for industrial inspection", "https://arxiv.org/abs/2605.23472", "controlled comparison on RGB and X-ray tasks"),
+    L("AnomalyDINO", "https://arxiv.org/abs/2405.14529", "few-shot anomaly detection on DINOv2 patches"),
+    L("I-JEPA", "https://arxiv.org/abs/2301.08243", "paper"), L("I-JEPA code", "https://github.com/facebookresearch/ijepa", "official PyTorch"),
+    L("I-JEPA layers for anomaly detection", "https://www.researchsquare.com/article/rs-9701984/v1", "preprint; intermediate layers beat the last one on MVTec AD and VisA"),
+    L("V-JEPA", "https://arxiv.org/abs/2404.08471", "paper"), L("V-JEPA 2", "https://arxiv.org/abs/2506.09985", "paper; includes the action-conditioned world model"),
+    L("V-JEPA 2.1", "https://arxiv.org/abs/2603.14482", "paper; dense features"), L("V-JEPA 2 code and weights", "https://github.com/facebookresearch/vjepa2", "official PyTorch"),
+    L("LeJEPA", "https://arxiv.org/abs/2511.08544", "paper; JEPA without the usual heuristics"),
+    L("EB-JEPA", "https://github.com/facebookresearch/eb_jepa", "tutorial library; small JEPA and planning examples on a single GPU"),
+    L("World Models (Ha & Schmidhuber)", "https://arxiv.org/abs/1803.10122", "the accessible starting point"),
+    L("DreamerV3", "https://arxiv.org/abs/2301.04104", "paper"), L("DINO-WM", "https://arxiv.org/abs/2411.04983", "world model on frozen DINOv2 features"),
+    L("LeWorldModel", "https://arxiv.org/abs/2603.19312", "end-to-end JEPA world model, about 15M parameters"),
+    L("World models for autonomous inspection", "https://arxiv.org/abs/2602.16182", "failure classification and anomaly detection on inspection video")] }
 ];
 const CAP = { n: "C", key: "cap", title: "Synthetic-defect-augmented inspection pipeline", weeks: "", core: 0,
   tasks: ["PatchCore or EfficientAD baseline on MVTec AD", "Diffusion-generated defects added to the training set",
@@ -259,7 +284,8 @@ const CAP = { n: "C", key: "cap", title: "Synthetic-defect-augmented inspection 
     "ONNX/TensorRT export", "Drift and OOD monitor on top"], res: [] };
 const META = { p0: ["Low", "Medium"], p1: ["High", "Critical"], p2: ["Medium", "Critical"], p3: ["Low", "High"],
   p4: ["High", "Critical"], p5: ["Very high", "Critical"], p6: ["Medium", "Medium"], p7: ["Medium", "Medium"],
-  p8: ["Low", "Low"], p9: ["Low", "Low"], p10: ["Low", "Medium"], cap: ["High", "High"] };
+  p8: ["Low", "Low"], p9: ["Low", "Low"], p10: ["Low", "Medium"],
+  p11: ["Medium", "Medium"], cap: ["High", "High"] };
 const EFF = { "Low": 1, "Medium": 2, "High": 3, "Very high": 4 };
 const bars = e => `<span class="effort" aria-hidden="true">${[1,2,3,4].map(i => `<i class="${i <= EFF[e] ? "on" : ""}"></i>`).join("")}</span>`;
 function build(p, host) {
