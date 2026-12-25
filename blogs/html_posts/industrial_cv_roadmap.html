@@ -82,6 +82,52 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
 
   <div class="phases" id="phases"></div>
 
+  <section class="cap" id="appendix">
+    <h2>Appendix: Multimodal AI &amp; VLM Learning Path</h2>
+    <p class="lead" style="margin:0">An optional extension covering the convergence of Computer Vision and Generative AI—focusing on Vision-Language Models (VLMs), multimodal RAG, visual grounding, and scalable serving.</p>
+    <div class="phases">
+      <details class="phase" id="appendix-step-1">
+        <summary><span class="pnum">A1</span>
+          <span class="ptitle">Step 1: Core Architectures &amp; Fundamentals</span></summary>
+        <div class="body">
+          <div><h3>Resources</h3><ul class="res" style="margin-top:8px">
+            <li class="txt"><b>Start here:</b> <a href="https://huggingface.co/learn/computer-vision-course/en/unit4/multimodal-models/a_multimodal_world" target="_blank" rel="noopener noreferrer">Hugging Face Computer Vision Course (Unit 4)</a> <span class="why">· Walks through how Vision Transformers, CLIP, BLIP, and open-set object detection models connect vision with text, complete with interactive Jupyter notebooks.</span></li>
+          </ul></div>
+        </div>
+      </details>
+      <details class="phase" id="appendix-step-2">
+        <summary><span class="pnum">A2</span>
+          <span class="ptitle">Step 2: Multimodal RAG &amp; Applied Pipelines</span></summary>
+        <div class="body">
+          <div><h3>Resources</h3><ul class="res" style="margin-top:8px">
+            <li class="txt"><b>Build real applications:</b> <a href="https://www.deeplearning.ai/courses/building-multimodal-search-and-rag" target="_blank" rel="noopener noreferrer">Building Multimodal Search and RAG (DeepLearning.AI)</a> <span class="why">· Covers contrastive embeddings, any-to-any retrieval, and structured extraction from charts, invoices, and tables.</span></li>
+            <li class="txt"><b>Extend to video:</b> <a href="https://www.deeplearning.ai/short-courses/multimodal-rag-chat-with-videos/" target="_blank" rel="noopener noreferrer">Multimodal RAG: Chat with Videos (DeepLearning.AI)</a> <span class="why">· Covers frame sampling, joint video-text embeddings, and querying video streams.</span></li>
+          </ul></div>
+        </div>
+      </details>
+      <details class="phase" id="appendix-step-3">
+        <summary><span class="pnum">A3</span>
+          <span class="ptitle">Step 3: Fine-Tuning Open Vision-Language Models</span></summary>
+        <div class="body">
+          <div><h3>Resources</h3><ul class="res" style="margin-top:8px">
+            <li class="txt"><b>Beginner-friendly (free Google Colab):</b> <a href="https://www.learnhuggingface.com/notebooks/hugging_face_vlm_fine_tune_tutorial" target="_blank" rel="noopener noreferrer">Fine-Tune a Vision Language Model Tutorial</a> <span class="why">· Walks through fine-tuning a lightweight model (SmolVLM2) for structured JSON extraction from images.</span></li>
+            <li class="txt"><b>Production-grade:</b> <a href="https://huggingface.co/learn/cookbook/en/fine_tuning_vlm_trl" target="_blank" rel="noopener noreferrer">Hugging Face VLM Fine-Tuning Cookbook</a> <span class="why">· Covers fine-tuning Qwen2-VL on chart and document reasoning using LoRA and TRL.</span></li>
+          </ul></div>
+        </div>
+      </details>
+      <details class="phase" id="appendix-step-4">
+        <summary><span class="pnum">A4</span>
+          <span class="ptitle">Step 4: Alignment &amp; Deployment at Scale</span></summary>
+        <div class="body">
+          <div><h3>Resources</h3><ul class="res" style="margin-top:8px">
+            <li class="txt"><b>Advanced optimization:</b> <a href="https://build.nvidia.com/playbooks/vlm-finetuning" target="_blank" rel="noopener noreferrer">Fine-Tune Vision Language Models Playbook (NVIDIA)</a> <span class="why">· Covers image and video VLM fine-tuning, reinforcement learning alignment (GRPO), and Dockerized inference demos.</span></li>
+            <li class="txt"><b>Serving:</b> <a href="https://docs.vllm.ai/en/latest/features/multimodal_inputs.html" target="_blank" rel="noopener noreferrer">vLLM Multimodal Inputs Documentation</a> <span class="why">· Official guide on serving quantized VLMs in production with high throughput.</span></li>
+          </ul></div>
+        </div>
+      </details>
+    </div>
+  </section>
+
   <section class="cap" id="capstone">
     <h2>Capstone</h2>
     <p class="lead" style="margin:0">One interview-ready project that ties every phase together: a synthetic-defect-augmented inspection pipeline.</p>
